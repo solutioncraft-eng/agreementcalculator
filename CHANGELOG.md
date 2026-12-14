@@ -4,6 +4,11 @@ Newest first. Rendered in-app under Help → What's new, so keep entries in
 plain language a workspace user would understand. Sections are `Added`,
 `Changed` and `Fixed`.
 
+## 2026-12-14
+
+### Changed
+- A co-managed offering under its user minimum can be quoted. The card says it needs approval, the rate uses the actual user count, and leadership has to approve it before a PDF can be exported. The account manager writes a justification with the request.
+
 ## 2026-09-02
 
 ### Added

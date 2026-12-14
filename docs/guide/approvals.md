@@ -21,6 +21,7 @@ The calculator lists every reason in the results panel. The full set:
 | Discount over maximum | Markup | The chosen bundle discounts more than the workspace allows |
 | Per-user floor changed | Both | The floor was edited from the workspace minimum |
 | Tier below floor | Both | An offering's calculated rate is below the floor, so the floor rate is applied |
+| Co-managed offering under its user minimum | Both | A co-managed offering is quoted for fewer users than it is configured for. The rate uses the actual user count — there is no minimum charge — and the account manager must write a justification. At or above the minimum this flag does not apply. |
 | Floor overridden | Both | The *show the calculated rate* box is ticked, so a below-floor rate is in use |
 | Discount capped at cost | Both | The bundle discount would have sold below cost and was capped |
 

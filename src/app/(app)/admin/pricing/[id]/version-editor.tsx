@@ -995,14 +995,16 @@ function TierForm({
             <Field
               name="minUsers"
               label="Fewest users"
-              hint="The smallest client this offering sells to. A quote under it cannot select the offering at all — a co-managed agreement only works at the seat count that funds the client's own IT staff. Leave blank to sell at any size."
+              hint="The smallest client this offering is meant for. A co-managed offering under it can still be quoted at the actual user count, and leadership has to approve it. Any other offering under it cannot be selected. Leave blank to sell at any size."
               type="number"
               step="1"
               defaultValue={tier?.minUsers ?? ""}
               placeholder="Any size"
             />
             <p className="self-end pb-2 text-[13px] text-slate sm:col-span-3">
-              Blank sells at any size. Offerings that build on {name} inherit the minimum.
+              Blank sells at any size. Offerings that build on {name} inherit the minimum. A co-managed
+              chain under it stays selectable and needs leadership approval; the rate uses the actual user
+              count, not this minimum.
             </p>
           </div>
           <p className="mt-3 text-[13px] text-slate">

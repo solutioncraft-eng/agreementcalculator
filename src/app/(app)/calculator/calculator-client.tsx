@@ -71,6 +71,7 @@ export function CalculatorClient({
 
   const selected = tierResultFor(result, tierKey);
   const actualSgmPct = achievedSgmPct(selected);
+  const justificationMissing = selected.belowMinUsers && !notes.trim();
   // An offering the client is too small for cannot stay selected as the seat
   // count moves, so the quote falls back to the first one that does sell.
   const firstAvailable = result.tiers.find((tierResult) => tierResult.available)?.key;
@@ -529,15 +530,27 @@ export function CalculatorClient({
               </div>
               <div>
                 <label className="label" htmlFor="notes">
-                  Notes for the PDF / reviewer
+                  {selected.belowMinUsers ? "Justification for leadership" : "Notes for the PDF / reviewer"}
                 </label>
                 <textarea
                   id="notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
+                  required={selected.belowMinUsers}
+                  aria-required={selected.belowMinUsers}
+                  placeholder={
+                    selected.belowMinUsers
+                      ? "Why this client should be quoted under the user minimum"
+                      : undefined
+                  }
                   className="field mt-1"
                 />
+                {selected.belowMinUsers ? (
+                  <p className="mt-1 text-[12px] text-slate">
+                    Required. Leaders read this note on the review request.
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -568,7 +581,12 @@ export function CalculatorClient({
                   <input type="hidden" name="addonMultiplier" value={inputs.addonMultiplier} />
                   <input type="hidden" name="markupMultiple" value={inputs.markupMultiple} />
                   <input type="hidden" name="bundleKey" value={inputs.bundleKey} />
-                  <button type="submit" className="btn-primary" disabled={submitting}>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={submitting || justificationMissing}
+                    title={justificationMissing ? "Add a justification before submitting" : undefined}
+                  >
                     {submitting ? "Submitting…" : "Submit for leadership review"}
                   </button>
                 </form>
@@ -843,6 +861,7 @@ function TierCard({
   footnote?: string;
 }) {
   const available = tierResult.available;
+  const needsApproval = tierResult.belowMinUsers;
   return (
     <button
       type="button"
@@ -858,8 +877,8 @@ function TierCard({
             : "border-mist bg-white hover:border-slate",
       )}
     >
-      <p className={clsx("eyebrow", selected && available && "text-orange")}>
-        {!available ? "Unavailable" : selected ? "Selected offering" : "Offering"}
+      <p className={clsx("eyebrow", ((selected && available) || needsApproval) && "text-orange")}>
+        {!available ? "Unavailable" : needsApproval ? "Needs approval" : selected ? "Selected offering" : "Offering"}
       </p>
       <h3 className={clsx("mt-2 text-[20px]", selected && available && "text-white")}>{name}</h3>
       <p className={clsx("text-[13px]", selected && available ? "text-mist" : "text-slate")}>{blurb}</p>
@@ -877,6 +896,11 @@ function TierCard({
       {!available && tierResult.minUsers !== null ? (
         <p className="mt-2 font-display text-[11px] font-bold uppercase tracking-eyebrow text-orange-dark">
           Needs {tierResult.minUsers} users or more
+        </p>
+      ) : null}
+      {needsApproval && tierResult.minUsers !== null ? (
+        <p className="mt-2 font-display text-[11px] font-bold uppercase tracking-eyebrow text-orange">
+          Under {tierResult.minUsers} users - leadership approval required
         </p>
       ) : null}
       {available && tierResult.belowPremiumPct && tierResult.premiumTarget !== null ? (

@@ -1,7 +1,7 @@
 /**
  * A co-managed offering sells for a share of the premium agreement rather than
- * for what its own costs come to, and only sells to clients at or above the
- * seat count it was configured for.
+ * for what its own costs come to. Under its configured user minimum it stays
+ * quotable, at the actual user count, and needs leadership approval.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -194,21 +194,27 @@ test("an offering sells at any size with no minimum configured", () => {
   assert.equal(co.available, true);
 });
 
-test("a co-managed offering is unavailable under its user minimum and available at it", () => {
+test("a co-managed offering under its user minimum stays quotable and needs approval", () => {
   const gated: ServiceTierDef = { ...helpdesk, minUsers: 50 };
-  const under = calculate(costPlus([premium, gated]), { ...INPUTS, users: 40 }).tiers[1];
+  const underResult = calculate(costPlus([premium, gated]), { ...INPUTS, users: 40 });
+  const under = underResult.tiers[1];
   const at = calculate(costPlus([premium, gated]), { ...INPUTS, users: 50 }).tiers[1];
   const over = calculate(costPlus([premium, gated]), { ...INPUTS, users: 60 }).tiers[1];
   assert.equal(under.minUsers, 50);
-  assert.equal(under.available, false);
+  assert.equal(under.belowMinUsers, true);
+  assert.equal(under.available, true);
+  assert.equal(underResult.triggers.some((trigger) => trigger.code === "BELOW_MIN_USERS"), true);
+  assert.equal(at.belowMinUsers, false);
   assert.equal(at.available, true);
   assert.equal(over.available, true);
 });
 
-test("an offering built on a gated one inherits the strictest minimum in its chain", () => {
+test("an offering built on a gated co-managed one inherits the strictest minimum", () => {
   const gated: ServiceTierDef = { ...helpdesk, minUsers: 50 };
   const child: ServiceTierDef = { key: "plus", label: "Plus", parentKey: "helpdesk", minUsers: 25 };
   const [, , plus] = calculate(costPlus([premium, gated, child]), { ...INPUTS, users: 40 }).tiers;
   assert.equal(plus.minUsers, 50);
-  assert.equal(plus.available, false);
+  assert.equal(plus.coManaged, true);
+  assert.equal(plus.belowMinUsers, true);
+  assert.equal(plus.available, true);
 });

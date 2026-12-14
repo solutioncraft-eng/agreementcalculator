@@ -141,8 +141,9 @@ export const serviceTierSchema = z.object({
     z.coerce.number().min(1).max(100).nullable(),
   ),
   /**
-   * Fewest users the offering sells to. Blank sells at any size; a quote under
-   * it cannot select the offering.
+   * Fewest users the offering is meant for. Blank sells at any size. A
+   * co-managed offering under it can still be quoted and needs leadership
+   * approval; any other offering under it cannot be selected.
    */
   minUsers: z.preprocess(
     (value) => (value === "" || value === undefined ? null : value),

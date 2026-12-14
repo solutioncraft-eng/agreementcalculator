@@ -40,7 +40,14 @@ export function QuoteTable({
                     {quote.ref}
                   </Link>
                 </td>
-                <td className="px-5 py-3 font-medium text-navy">{quote.clientName}</td>
+                <td className="px-5 py-3 font-medium text-navy">
+                  {quote.clientName}
+                  {quote.triggers.includes("BELOW_MIN_USERS") && quote.notes ? (
+                    <span className="mt-1 block line-clamp-2 text-[12px] font-normal text-slate">
+                      Justification: {quote.notes}
+                    </span>
+                  ) : null}
+                </td>
                 {showSubmitter ? (
                   <td className="px-5 py-3 text-slate">{quote.submittedBy?.name ?? "—"}</td>
                 ) : null}

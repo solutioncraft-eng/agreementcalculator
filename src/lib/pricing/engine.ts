@@ -34,6 +34,12 @@
  * agreement, 53% for a higher-tier one — and a rate under that share is flagged
  * for leadership rather than lifted, because the co-managed formula sets the
  * price and the share is the policy on it.
+ *
+ * A co-managed offering can also name the fewest users it is meant for. A
+ * quote under that count still prices at the actual user count — there is no
+ * minimum charge — and selecting it flags the quote for the same leadership
+ * review as a rate under the per-user floor. Any other offering under its
+ * minimum cannot be selected.
  */
 
 export type Unit = "USER" | "DEVICE" | "LOCATION" | "FLAT";
@@ -58,8 +64,10 @@ export interface ServiceTierDef {
    */
   premiumPct?: number | null;
   /**
-   * Fewest users the offering sells to. A quote under it cannot select the
-   * offering. Null/undefined sells at any size.
+   * Fewest users the offering is meant for. A co-managed offering under it can
+   * still be quoted, at the actual user count, and leadership has to approve.
+   * Any other offering under it cannot be selected. Null/undefined sells at
+   * any size.
    */
   minUsers?: number | null;
   /** Flat rate that replaces the formula. Null/undefined when priced from cost. */
@@ -201,7 +209,8 @@ export type TriggerCode =
   | "OVERRIDE_BELOW_COST"
   | "BELOW_PREMIUM_PCT"
   | "PREMIUM_SHARE_BELOW_COST"
-  | "PREMIUM_PCT_CHANGED";
+  | "PREMIUM_PCT_CHANGED"
+  | "BELOW_MIN_USERS";
 
 export interface Trigger {
   code: TriggerCode;
@@ -258,9 +267,17 @@ export interface TierResult {
   premiumTarget: number | null;
   /** The standard rate sits under `premiumTarget` — only a rate override can. */
   belowPremiumPct: boolean;
-  /** Fewest users this offering sells to. Null sells at any size. */
+  /** Fewest users this offering is meant for. Null sells at any size. */
   minUsers: number | null;
-  /** The quote's user count reaches `minUsers`, so the offering can be sold. */
+  /**
+   * Co-managed and under `minUsers`. The offering stays selectable and is
+   * priced at the actual user count; quoting it needs leadership approval.
+   */
+  belowMinUsers: boolean;
+  /**
+   * The offering can be selected. False only when it is under `minUsers` and
+   * is not co-managed.
+   */
   available: boolean;
   discountCappedAtCost: boolean;
   /** This tier's own COGS lines. Its parent chain carries the rest. */
@@ -562,8 +579,10 @@ export function priceTiers(
     const perUserFloor = measuredOnPremium ? 0 : tierFloor(def, inputs);
     const floor = applyFloor(bundle.final, inputs, perUserFloor);
 
-    // An offering built on one with a minimum inherits it: it cannot be sold
-    // where its own base cannot.
+    // An offering built on one with a minimum inherits the strictest one in
+    // the chain. A co-managed chain under it can still be quoted — leadership
+    // approves the exception, and the rate uses this quote's user count.
+    // Anything else under its minimum cannot be selected.
     const minUsers = chain.reduce<number | null>(
       (lowest, member) =>
         member.minUsers === null || member.minUsers === undefined
@@ -571,6 +590,8 @@ export function priceTiers(
           : Math.max(lowest ?? 0, member.minUsers),
       null,
     );
+    const underMinimum = minUsers !== null && inputs.users < minUsers;
+    const belowMinUsers = coManaged && underMinimum;
 
     return {
       key: def.key,
@@ -593,7 +614,8 @@ export function priceTiers(
       premiumPct: measuredOnPremium ? share : null,
       premiumTarget,
       minUsers,
-      available: minUsers === null || inputs.users >= minUsers,
+      belowMinUsers,
+      available: !underMinimum || belowMinUsers,
       belowPremiumPct: premiumTarget !== null && round2(standardRate) < premiumTarget,
       discountCappedAtCost: bundle.capped,
       lines,
@@ -690,6 +712,21 @@ export function premiumTriggers(tiers: TierResult[], defs: ServiceTierDef[]): Tr
     }
     return triggers;
   });
+}
+
+/**
+ * One trigger per co-managed offering quoted for fewer users than it is meant
+ * for. The rate is still the one the offering computes at the actual user
+ * count; the trigger only sends that quote through leadership review.
+ */
+export function belowMinUsersTriggers(tiers: TierResult[], users: number): Trigger[] {
+  return tiers
+    .filter((tier) => tier.belowMinUsers)
+    .map((tier) => ({
+      code: "BELOW_MIN_USERS" as const,
+      tierKey: tier.key,
+      message: `${tier.label} requested for ${users} users (minimum ${tier.minUsers})`,
+    }));
 }
 
 /** One trigger per offering whose rate landed under the per-user floor. */

@@ -8,6 +8,7 @@ import { getActiveConfig } from "@/lib/pricing/config";
 import { forTier } from "@/lib/pricing/engine";
 import { calculate } from "@/lib/pricing/models";
 import { newQuoteRef, purgeDate } from "@/lib/quote-records";
+import { reviewSubmissionError } from "@/lib/quote-policy";
 import { tierRatesFrom } from "@/lib/quotes";
 import { submitQuoteSchema } from "@/lib/schemas";
 
@@ -44,19 +45,15 @@ export async function submitForReview(_prev: SubmitState, formData: FormData): P
 
   const { clientName, notes, requestedTierKey, inputs } = parsed.data;
   const result = forTier(calculate(config, inputs), requestedTierKey);
-  if (!result.needsApproval) {
-    return { error: "This configuration is within standard pricing — export it directly, no review needed." };
-  }
-
   const tier = result.tiers.find((t) => t.key === requestedTierKey);
-  if (!tier) {
-    return { error: "That offering is not part of the published pricing version — reload the calculator." };
-  }
-  if (!tier.available) {
-    return {
-      error: `${tier.label} sells to ${tier.minUsers} users or more — this quote has ${inputs.users}.`,
-    };
-  }
+  const blocked = reviewSubmissionError({
+    needsApproval: result.needsApproval,
+    tier,
+    triggers: result.triggers,
+    notes,
+    users: inputs.users,
+  });
+  if (blocked || !tier) return { error: blocked ?? "Check the client name and inputs." };
   const tierRates = tierRatesFrom(result.tiers);
   const quote = await db.quoteRequest.create({
     data: {
@@ -121,6 +118,9 @@ export async function submitForReview(_prev: SubmitState, formData: FormData): P
         `Rate: $${tier.headlineRate.toFixed(0)}/month ($${tier.headlinePerUser.toFixed(2)}/user)`,
         `Environment: ${inputs.users} users · ${inputs.devices} devices · ${inputs.locations} locations`,
         ...result.triggers.map((t) => `Flag: ${t.message}`),
+        ...(notes && result.triggers.some((t) => t.code === "BELOW_MIN_USERS")
+          ? [`Justification: ${notes}`]
+          : []),
       ],
       actionLabel: "Open the review",
       actionUrl: appUrl(`/reviews/${quote.id}`),

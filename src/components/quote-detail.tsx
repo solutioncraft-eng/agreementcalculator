@@ -154,7 +154,14 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
 
       {quote.notes ? (
         <section className="card">
-          <h2 className="text-[18px]">Account manager notes</h2>
+          <h2 className="text-[18px]">
+            {quote.triggers.includes("BELOW_MIN_USERS") ? "Justification" : "Account manager notes"}
+          </h2>
+          {quote.triggers.includes("BELOW_MIN_USERS") ? (
+            <p className="mt-1 text-[13px] text-slate">
+              {quote.submittedBy.name} wrote this to request the co-managed offering under its user minimum.
+            </p>
+          ) : null}
           <p className="mt-3 whitespace-pre-wrap text-[14px]">{quote.notes}</p>
         </section>
       ) : null}
