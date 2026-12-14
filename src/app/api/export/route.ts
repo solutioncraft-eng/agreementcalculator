@@ -14,6 +14,7 @@ import {
   type StampInfo,
 } from "@/lib/pdf/documents";
 import { customerLogo, newExportId, renderPdf, workspaceLogo } from "@/lib/pdf/render";
+import { freshExportBlock } from "@/lib/quote-policy";
 import { exportPayloadSchema } from "@/lib/schemas";
 import { newQuoteRef, purgeDate } from "@/lib/quote-records";
 import { EXPORTABLE, tierRatesFrom } from "@/lib/quotes";
@@ -141,29 +142,26 @@ export async function POST(request: Request) {
 
   const result = forTier(priced, payload.tierKey);
 
-  // A quote already approved keeps whatever it was approved at; a fresh export
-  // cannot go out for a client the offering does not sell to.
+  // A quote already approved keeps the snapshot leadership signed: its stored
+  // inputs are what get priced, so a later change of user count, offering or
+  // levers is a different export and does not ride that approval. A fresh
+  // export is refused when the offering cannot be selected, or when any
+  // trigger — including a co-managed offering under its user minimum — is set.
   const requested = priced.tiers.find((tier) => tier.key === payload.tierKey);
-  if (!quoteId && requested && !requested.available) {
-    return NextResponse.json(
-      { error: `${requested.label} sells to ${requested.minUsers} users or more.` },
-      { status: 400 },
-    );
-  }
-
-  // Non-standard pricing can only leave the building once leadership has signed off.
-  if (!quoteId && result.needsApproval) {
-    await audit({
-      action: "PDF_EXPORT_BLOCKED",
-      summary: `Export blocked for ${clientName} — ${result.triggers.length} approval trigger(s)`,
-      after: { triggers: result.triggers.map((t) => t.code) },
-      tenantId: tenant.id,
-      actor: user,
-    });
-    return NextResponse.json(
-      { error: "This configuration needs leadership approval before it can be exported." },
-      { status: 403 },
-    );
+  if (!quoteId) {
+    const block = freshExportBlock(result, requested);
+    if (block) {
+      if (block.status === 403) {
+        await audit({
+          action: "PDF_EXPORT_BLOCKED",
+          summary: `Export blocked for ${clientName} — ${result.triggers.length} approval trigger(s)`,
+          after: { triggers: result.triggers.map((t) => t.code) },
+          tenantId: tenant.id,
+          actor: user,
+        });
+      }
+      return NextResponse.json({ error: block.error }, { status: block.status });
+    }
   }
 
   const exportId = newExportId();

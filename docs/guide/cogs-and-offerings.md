@@ -39,6 +39,7 @@ An offering also carries three pricing options — see [Pricing models](/help/gu
 - **Co-managed** (standalone offerings only) — delivered alongside the client's own IT staff. The offering, and every offering built on it, is priced with the version's co-managed lever instead of the fully managed one.
 - **Flat rate** — an optional price per user, per device, per location and/or per month that replaces the formula.
 - **Per-user floor** — leave blank to follow the version's floor, enter a lower number, or 0 for no per-user floor. Typical for a co-managed offering.
+- **Fewest users** — leave blank to sell at any size. A co-managed offering under this count can still be quoted at the actual user count, and leadership has to approve it. Any other offering under it cannot be selected. Offerings that build on this one inherit the minimum.
 
 An offering with no items of its own is allowed: it sells its parent's stack under another name and price point. The editor shows each offering's *own* and *inherited* item counts, and each item shows which offerings carry it.
 

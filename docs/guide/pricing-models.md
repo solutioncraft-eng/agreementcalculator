@@ -46,7 +46,7 @@ Tool cost $40/user, labor multiplier 1.0 → cost floor $80/user. At the default
 
 ### What triggers review
 
-SGM off default, add-on multiplier off default, per-user floor changed, an offering below the floor, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor. The last three are judged on the offering being quoted only — another offering in the version sitting under its floor does not hold up the quote.
+SGM off default, add-on multiplier off default, per-user floor changed, an offering below the floor, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor. The per-offering flags are judged on the offering being quoted only — another offering in the version sitting under its floor, or under its user minimum, does not hold up the quote.
 :::
 
 :::model MARKUP_MULTIPLE
@@ -75,7 +75,7 @@ Tool cost $40/user, default markup 2.5× → **$100/user**, of which 40% is tool
 
 ### What triggers review
 
-Markup below default, markup below minimum, discount over maximum, per-user floor changed, an offering below the floor, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor.
+Markup below default, markup below minimum, discount over maximum, per-user floor changed, an offering below the floor, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor.
 :::
 
 ## Co-managed offerings
@@ -91,6 +91,8 @@ Marking a standalone offering **Co-managed** (in its offering form under **Setti
 | **Cost floor** | tool + full imputed labor (cost-plus) or raw tool (markup) | tool + co-managed labor (cost-plus) or raw tool (markup) |
 
 Everything else is shared. Add-on items still use the add-on multiplier or add-on markup, the SGM slider still applies on cost-plus, bundle discounts still cap at cost, and the same review triggers apply. Offerings that **build on** a co-managed offering are co-managed too: the whole chain follows its root, so you cannot mix delivery types inside one chain. The Calculator, quotes and both PDFs label a co-managed offering as such.
+
+**Fewest users.** A co-managed offering can name the smallest client it is meant for. Under that count the Calculator still prices the actual user count — there is no minimum charge and no lower limit beyond the calculator's own — and selecting the offering requires leadership approval, including a justification note from the account manager. At or above the count it quotes with no extra flag. An offering that is not co-managed stays unselectable under its minimum. Offerings built on it inherit the strictest minimum in the chain.
 
 **Setting the co-managed lever.** Start from how much of the work the client's team actually takes. On cost-plus, if a fully managed seat carries 3.1× tool cost in labor and the client covers roughly two-thirds of that effort, a co-managed labor multiplier around 1.0× is reasonable; the default is 1.0×. On markup, set the co-managed markup to the multiple you sell co-managed at — it is fixed per version and the account manager cannot move it in the Calculator.
 

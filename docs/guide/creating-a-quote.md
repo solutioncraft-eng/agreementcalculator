@@ -52,12 +52,14 @@ The right-hand panel shows every offering in the published version with its per-
 
 If the panel says **This configuration falls outside standard pricing**, it lists exactly which choices tripped a review. You can adjust the inputs to clear them, or submit for review.
 
+A co-managed offering under its configured user minimum stays selectable. Its card reads **Needs approval**, with a note that leadership approval is required, and the rate is the normal per-user rate for the user count you entered. Selecting it is one of the reasons in that panel. At or above the minimum the card behaves as any other offering.
+
 ## Step 6 — client and output
 
 Under **Client and output**:
 
 - **Client name** — printed on the PDF and used as the quote's name in Quotes and Reviews. Required. If the workspace is connected to MSP Cadence this field also searches your client roster — see [MSP Cadence integration](/help/guide/mspcadence-integration).
-- **Notes for the PDF / reviewer** — optional. On an exported agreement these appear on the document; on a submitted quote the reviewer reads them.
+- **Notes for the PDF / reviewer** — optional, except when the selected offering is a co-managed agreement under its user minimum. Then the field is a required justification, and the reviewer reads it on the request. On an exported agreement these notes appear on the document.
 
 Then either:
 
