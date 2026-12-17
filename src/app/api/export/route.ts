@@ -14,7 +14,7 @@ import {
   type StampInfo,
 } from "@/lib/pdf/documents";
 import { customerLogo, newExportId, renderPdf, workspaceLogo } from "@/lib/pdf/render";
-import { freshExportBlock } from "@/lib/quote-policy";
+import { freshExportBlock, savedExportApprovalState, savedExportOfferingError } from "@/lib/quote-policy";
 import { exportPayloadSchema } from "@/lib/schemas";
 import { newQuoteRef, purgeDate } from "@/lib/quote-records";
 import { EXPORTABLE, tierRatesFrom } from "@/lib/quotes";
@@ -102,12 +102,16 @@ export async function POST(request: Request) {
       markupMultiple: quote.markupMultiple.toNumber(),
       bundleKey: quote.bundleKey,
     };
+    const offeringError = savedExportOfferingError(quote.requestedTierKey, payload.tierKey);
+    if (offeringError) {
+      return NextResponse.json({ error: offeringError }, { status: 400 });
+    }
     versionId = quote.pricingVersionId;
-    approvalState = "APPROVED";
     quoteRef = quote.ref;
     clientName = quote.clientName;
     notes = quote.notes;
     const decision = quote.reviews[0];
+    approvalState = savedExportApprovalState(Boolean(decision));
     if (decision) {
       const decider = await db.membership.findFirst({
         where: { userId: decision.actorId },
@@ -149,7 +153,9 @@ export async function POST(request: Request) {
   // that requires review is set. Applying the per-user floor is within policy
   // and does not block export.
   const requested = priced.tiers.find((tier) => tier.key === payload.tierKey);
-  if (!quoteId) {
+  // A leadership-approved quote keeps the snapshot that was signed. Every other
+  // export, including a second export of a floor-only quote, is checked again.
+  if (approvalState !== "APPROVED") {
     const block = freshExportBlock(result, requested);
     if (block) {
       if (block.status === 403) {

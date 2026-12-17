@@ -497,7 +497,13 @@ export function premiumShare(
   return inputs.premiumPct ?? def.premiumPct ?? null;
 }
 
-/** Per-user floor handling, shared by every model. */
+/**
+ * Per-user floor handling, shared by every model.
+ *
+ * The floor is used exactly as entered. A sub-cent difference from the
+ * workspace minimum is a real change: {@link applyFloor} charges that value,
+ * and the model flags it rather than rounding it back to the published floor.
+ */
 export function applyFloor(rate: number, inputs: CalcInputs, perUserFloor = inputs.perUserFloor) {
   const users = Math.max(inputs.users, 1);
   const floorRate = perUserFloor * users;

@@ -64,7 +64,7 @@ function calculate(
       message: `Service gross margin set to ${inputs.sgmPct}% (default ${s.defaultSgmPct}%)`,
     });
   }
-  if (round2(inputs.perUserFloor) !== round2(s.minPerUserFloor)) {
+  if (inputs.perUserFloor !== s.minPerUserFloor) {
     triggers.push({
       code: "FLOOR_CHANGED",
       message: `Minimum per-user floor changed from ${money(s.minPerUserFloor)} to ${money(inputs.perUserFloor)}`,

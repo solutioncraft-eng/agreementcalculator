@@ -69,7 +69,7 @@ function calculate(
       message: `${bundle.label} discounts ${bundle.discountPct}%, over the ${s.maxDiscountPct}% maximum`,
     });
   }
-  if (round2(inputs.perUserFloor) !== round2(s.minPerUserFloor)) {
+  if (inputs.perUserFloor !== s.minPerUserFloor) {
     triggers.push({
       code: "FLOOR_CHANGED",
       message: `Minimum per-user floor changed from ${money(s.minPerUserFloor)} to ${money(inputs.perUserFloor)}`,

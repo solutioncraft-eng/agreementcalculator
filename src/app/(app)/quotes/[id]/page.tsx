@@ -39,6 +39,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         canExport={quote.submittedById === user.id || role !== "AM"}
         canWithdraw={quote.submittedById === user.id || role === "ADMIN"}
         canDelete={canAdminister(role)}
+        leadershipApproved={quote.reviews.some((review) => review.action === "APPROVED")}
         exports={exports.map((record) => ({
           exportId: record.exportId,
           docType: record.docType,

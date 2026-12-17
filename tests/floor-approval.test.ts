@@ -12,7 +12,13 @@ import {
   type ServiceTierDef,
 } from "../src/lib/pricing/engine";
 import { calculate } from "../src/lib/pricing/models";
-import { approvalReviewLines, freshExportBlock } from "../src/lib/quote-policy";
+import {
+  approvalReviewLines,
+  documentsIntro,
+  freshExportBlock,
+  savedExportApprovalState,
+  savedExportOfferingError,
+} from "../src/lib/quote-policy";
 
 /**
  * 22 users, 23 devices, 1 location. Tool cost is $232.37, and cost-plus at a
@@ -282,6 +288,66 @@ test("discount, flat-rate, premium-share and minimum-user concessions still requ
   });
   assert.deepEqual(codes(minimumAlone), ["BELOW_MIN_USERS"]);
   assert.equal(minimumAlone.needsApproval, true);
+});
+
+test("a sub-cent floor reduction requires approval in cost-plus and markup", () => {
+  const inputs = { ...REPRO, perUserFloor: 99.996 };
+
+  for (const config of [advantageConfig, markup([ADVANTAGE], ADVANTAGE_ITEMS)]) {
+    const result = calculate(config, inputs);
+    const tier = result.tiers[0];
+    assert.equal(tier.belowFloor, true, config.model);
+    assert.equal(tier.perUserFloor, 99.996);
+    assert.equal(tier.headlineRate, 99.996 * inputs.users);
+    assert.ok(tier.headlineRate < 100 * inputs.users);
+    assert.ok(result.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), config.model);
+    assert.equal(result.needsApproval, true, config.model);
+    assert.equal(freshExportBlock(result, tier)?.status, 403);
+  }
+
+  const unchanged = calculate(advantageConfig, REPRO);
+  assert.equal(unchanged.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), false);
+  assert.equal(unchanged.needsApproval, false);
+});
+
+test("a floor-only quote exports as standard and cannot carry another offering", () => {
+  const initial = forTier(calculate(advantageConfig, REPRO), "advantage");
+  assert.equal(initial.needsApproval, false);
+  assert.equal(freshExportBlock(initial, initial.tiers[0]), null);
+  // The calculator save has no leadership decision, so a later export stays standard.
+  assert.equal(savedExportApprovalState(false), "STANDARD");
+  assert.equal(
+    documentsIntro({ exportable: true, canExport: true, leadershipApproved: false }),
+    "Within policy — exports are unlocked and stamped as standard pricing.",
+  );
+  assert.equal(savedExportOfferingError("advantage", "advantage"), null);
+  assert.equal(freshExportBlock(initial, initial.tiers[0]), null);
+
+  const gated: ServiceTierDef = {
+    key: "keystone",
+    label: "Co-Managed Keystone",
+    coManaged: true,
+    minUsers: 50,
+  };
+  const other = forTier(
+    calculate(costPlus([ADVANTAGE, gated], [
+      ...ADVANTAGE_ITEMS,
+      { key: "tool-key", label: "Keystone tool", unit: "USER", tierKeys: ["keystone"], unitCost: 1, sortOrder: 3 },
+    ]), REPRO),
+    "keystone",
+  );
+  assert.equal(other.needsApproval, true);
+  assert.equal(
+    savedExportOfferingError("advantage", "keystone"),
+    "This quote was saved for a different offering.",
+  );
+  assert.equal(freshExportBlock(other, other.tiers.find((tier) => tier.key === "keystone"))?.status, 403);
+
+  assert.equal(savedExportApprovalState(true), "APPROVED");
+  assert.equal(
+    documentsIntro({ exportable: true, canExport: true, leadershipApproved: true }),
+    "Approved — exports are unlocked and stamped with this quote reference.",
+  );
 });
 
 test("PDF and quote-detail leadership warnings exclude the floor-applied trigger", () => {
