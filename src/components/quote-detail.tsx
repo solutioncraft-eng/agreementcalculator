@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import type { PricingVersion, QuoteRequest, QuoteReview, User } from "@prisma/client";
 import { achievedSgmPct, forTier, money, moneyRounded, standardRateLabel } from "@/lib/pricing/engine";
+import { approvalReviewLines } from "@/lib/quote-policy";
 import { calculate } from "@/lib/pricing/models";
 import { getConfigForVersion } from "@/lib/pricing/config";
 import type { TenantDb } from "@/lib/db";
@@ -41,6 +42,12 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
   const alternatives = storedTiers(quote).filter((t) => t.key !== quote.requestedTierKey);
   const storedRate = requested?.rate ?? 0;
   const storedPerUser = requested?.perUser ?? 0;
+  const shownTriggers =
+    result?.triggers ??
+    quote.triggers.map((code) => ({ code, message: TRIGGER_LABEL[code] ?? code }));
+  const reviewLines = approvalReviewLines(shownTriggers);
+  const floorApplied =
+    shownTriggers.some((trigger) => trigger.code === "TIER_BELOW_FLOOR") || Boolean(tier?.belowFloor);
 
   return (
     <div className="space-y-6">
@@ -94,24 +101,24 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
         </dl>
       </header>
 
-      {quote.triggers.length ? (
+      {reviewLines.length ? (
         <section className="rounded-brand border border-orange bg-orange/5 p-5">
           <p className="eyebrow">Why this needs approval</p>
           <ul className="mt-3 space-y-1 text-[14px]">
-            {(result?.triggers ?? []).length
-              ? result!.triggers.map((t, index) => (
-                  <li key={`${t.code}-${index}`} className="flex gap-2">
-                    <span className="text-orange">▸</span>
-                    <span>{t.message}</span>
-                  </li>
-                ))
-              : quote.triggers.map((code, index) => (
-                  <li key={`${code}-${index}`} className="flex gap-2">
-                    <span className="text-orange">▸</span>
-                    <span>{TRIGGER_LABEL[code] ?? code}</span>
-                  </li>
-                ))}
+            {reviewLines.map((t, index) => (
+              <li key={`${t.code}-${index}`} className="flex gap-2">
+                <span className="text-orange">▸</span>
+                <span>{t.message}</span>
+              </li>
+            ))}
           </ul>
+        </section>
+      ) : null}
+
+      {floorApplied && reviewLines.length === 0 ? (
+        <section className="rounded-brand border border-mist bg-white p-4 text-[14px]">
+          <span className="tag">Floor rate applied</span>
+          <span className="ml-3 text-slate">Floor rate applied — within policy, no review needed</span>
         </section>
       ) : null}
 
@@ -136,6 +143,12 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
               <Row
                 label={`${result.bundle.label} discount${tier.discountCappedAtCost ? " (capped at cost)" : ""}`}
                 value={`-${money(tier.discount)}`}
+              />
+            ) : null}
+            {tier.belowFloor ? (
+              <Row
+                label={`Per-user floor applied (${money(tier.perUserFloor)}/user)`}
+                value={money(tier.headlineRate - tier.discountedRate)}
               />
             ) : null}
             <Row label="Agreement rate" value={money(tier.headlineRate)} strong />

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { QuoteStatus } from "@prisma/client";
 import { downloadExport } from "@/lib/export-client";
+import { documentsIntro } from "@/lib/quote-policy";
 import { EXPORTABLE } from "@/lib/quotes";
 import { LocalTime } from "@/components/local-time";
 import { deleteQuote, withdraw, type DecisionState } from "../../reviews/actions";
@@ -23,6 +24,7 @@ export function QuoteActions({
   canExport,
   canWithdraw,
   canDelete,
+  leadershipApproved,
   exports,
 }: {
   quoteId: string;
@@ -32,6 +34,8 @@ export function QuoteActions({
   canExport: boolean;
   canWithdraw: boolean;
   canDelete: boolean;
+  /** A leader recorded an approval. A calculator export has none. */
+  leadershipApproved: boolean;
   exports: ExportRow[];
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -52,17 +56,9 @@ export function QuoteActions({
   return (
     <section className="card">
       <h2 className="text-[18px]">Documents</h2>
-      {approved ? (
-        <p className="mt-2 text-[14px] text-slate">
-          Approved — exports are unlocked and stamped with this quote reference.
-        </p>
-      ) : !canExport ? (
-        <p className="mt-2 text-[14px] text-slate">Only the submitter or a leader can export this quote.</p>
-      ) : (
-        <p className="mt-2 text-[14px] text-slate">
-          Export stays locked until a leader approves this quote.
-        </p>
-      )}
+      <p className="mt-2 text-[14px] text-slate">
+        {documentsIntro({ exportable: approved, canExport, leadershipApproved })}
+      </p>
 
       {error ? (
         <p role="alert" className="mt-4 rounded-brand bg-orange/10 px-3 py-2 text-[13px] text-orange-dark">

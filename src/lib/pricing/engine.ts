@@ -37,9 +37,10 @@
  *
  * A co-managed offering can also name the fewest users it is meant for. A
  * quote under that count still prices at the actual user count — there is no
- * minimum charge — and selecting it flags the quote for the same leadership
- * review as a rate under the per-user floor. Any other offering under its
- * minimum cannot be selected.
+ * minimum charge — and selecting it flags the quote for leadership review.
+ * Any other offering under its minimum cannot be selected. A calculated rate
+ * under the per-user floor is not a concession: the floor is charged, the
+ * quote notes it, and that alone does not require review.
  */
 
 export type Unit = "USER" | "DEVICE" | "LOCATION" | "FLAT";
@@ -331,6 +332,44 @@ export const NO_BUNDLE: BundleOption = {
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * A per-user floor as the quote stores it. `QuoteRequest.perUserFloor` is
+ * `Decimal(10, 2)`, which rounds half away from zero on the decimal digits.
+ *
+ * {@link round2} multiplies by 100 first. That misses a tie when the binary
+ * value sits just under the decimal — `128.015 * 100` is `12801.4999…`, so it
+ * becomes `$128.01` and the agreement is a cent per user short. This reads the
+ * number's own decimal digits and rounds those half away from zero.
+ */
+export function cents(n: number): number {
+  if (!Number.isFinite(n)) return n;
+  const negative = n < 0;
+  const text = Math.abs(n).toString();
+  const decimal = /e/i.test(text) ? Math.abs(n).toFixed(12).replace(/\.?0+$/, "") : text;
+  const [whole, fraction = ""] = decimal.split(".");
+  const keep = fraction.slice(0, 2).padEnd(2, "0");
+  const roundUp = (fraction[2] ?? "0") >= "5";
+  const scaled = Number(whole) * 100 + Number(keep) + (roundUp ? 1 : 0);
+  const result = scaled / 100;
+  return negative ? -result : result;
+}
+
+/**
+ * True when the floor the quote will charge is not the workspace minimum.
+ * Compared in cents, and also when that cent is still under the raw minimum,
+ * so a sub-cent entry cannot sell below policy without review.
+ */
+export function floorWasChanged(inputFloor: number, minimumFloor: number): boolean {
+  const floor = cents(inputFloor);
+  return floor !== cents(minimumFloor) || floor < minimumFloor;
+}
+
+/** Quote inputs with the per-user floor snapped to the cents the database keeps. */
+export function normalizeCalcInputs(inputs: CalcInputs): CalcInputs {
+  const perUserFloor = cents(inputs.perUserFloor);
+  return perUserFloor === inputs.perUserFloor ? inputs : { ...inputs, perUserFloor };
+}
+
 export function money(n: number): string {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
 }
@@ -397,14 +436,27 @@ export function tierResultFor(result: CalcResult, key: string): TierResult {
 }
 
 /**
+ * Triggers that require leadership review.
+ *
+ * `TIER_BELOW_FLOOR` stays on the full trigger list so the calculator, quote
+ * detail and PDFs can say the floor rate was applied. Charging that floor is
+ * the published policy, so it does not set `needsApproval`. Overriding the
+ * floor, editing it, or any other concession still does.
+ */
+export function approvalTriggers<T extends { code: string }>(triggers: readonly T[]): T[] {
+  return triggers.filter((trigger) => trigger.code !== "TIER_BELOW_FLOOR");
+}
+
+/**
  * The result as it applies to one quoted offering: quote-wide triggers stay,
- * triggers about other offerings drop out, and approval follows what is left.
- * Every surface that knows which offering is being sold reads through this.
+ * triggers about other offerings drop out, and approval follows the triggers
+ * that still require review. Every surface that knows which offering is being
+ * sold reads through this.
  */
 export function forTier(result: CalcResult, key: string): CalcResult {
   const tierKey = tierResultFor(result, key).key;
   const triggers = result.triggers.filter((t) => t.tierKey === undefined || t.tierKey === tierKey);
-  return { ...result, triggers, needsApproval: triggers.length > 0 };
+  return { ...result, triggers, needsApproval: approvalTriggers(triggers).length > 0 };
 }
 
 /**
@@ -483,7 +535,11 @@ export function premiumShare(
   return inputs.premiumPct ?? def.premiumPct ?? null;
 }
 
-/** Per-user floor handling, shared by every model. */
+/**
+ * Per-user floor handling, shared by every model. Callers pass a floor already
+ * in cents for the quote's own floor; an offering floor keeps the precision
+ * its version stored.
+ */
 export function applyFloor(rate: number, inputs: CalcInputs, perUserFloor = inputs.perUserFloor) {
   const users = Math.max(inputs.users, 1);
   const floorRate = perUserFloor * users;
@@ -729,7 +785,11 @@ export function belowMinUsersTriggers(tiers: TierResult[], users: number): Trigg
     }));
 }
 
-/** One trigger per offering whose rate landed under the per-user floor. */
+/**
+ * One trigger per offering whose rate landed under the per-user floor.
+ * Informational: the floor rate is what gets quoted, and this trigger does not
+ * by itself require leadership approval.
+ */
 export function belowFloorTriggers(tiers: TierResult[]): Trigger[] {
   return tiers
     .filter((tier) => tier.belowFloor)

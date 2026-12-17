@@ -14,7 +14,7 @@ import {
   type StampInfo,
 } from "@/lib/pdf/documents";
 import { customerLogo, newExportId, renderPdf, workspaceLogo } from "@/lib/pdf/render";
-import { freshExportBlock } from "@/lib/quote-policy";
+import { freshExportBlock, savedExportApprovalState, savedExportOfferingError } from "@/lib/quote-policy";
 import { exportPayloadSchema } from "@/lib/schemas";
 import { newQuoteRef, purgeDate } from "@/lib/quote-records";
 import { EXPORTABLE, tierRatesFrom } from "@/lib/quotes";
@@ -102,12 +102,16 @@ export async function POST(request: Request) {
       markupMultiple: quote.markupMultiple.toNumber(),
       bundleKey: quote.bundleKey,
     };
+    const offeringError = savedExportOfferingError(quote.requestedTierKey, payload.tierKey);
+    if (offeringError) {
+      return NextResponse.json({ error: offeringError }, { status: 400 });
+    }
     versionId = quote.pricingVersionId;
-    approvalState = "APPROVED";
     quoteRef = quote.ref;
     clientName = quote.clientName;
     notes = quote.notes;
     const decision = quote.reviews[0];
+    approvalState = savedExportApprovalState(Boolean(decision));
     if (decision) {
       const decider = await db.membership.findFirst({
         where: { userId: decision.actorId },
@@ -145,10 +149,13 @@ export async function POST(request: Request) {
   // A quote already approved keeps the snapshot leadership signed: its stored
   // inputs are what get priced, so a later change of user count, offering or
   // levers is a different export and does not ride that approval. A fresh
-  // export is refused when the offering cannot be selected, or when any
-  // trigger — including a co-managed offering under its user minimum — is set.
+  // export is refused when the offering cannot be selected, or when a trigger
+  // that requires review is set. Applying the per-user floor is within policy
+  // and does not block export.
   const requested = priced.tiers.find((tier) => tier.key === payload.tierKey);
-  if (!quoteId) {
+  // A leadership-approved quote keeps the snapshot that was signed. Every other
+  // export, including a second export of a floor-only quote, is checked again.
+  if (approvalState !== "APPROVED") {
     const block = freshExportBlock(result, requested);
     if (block) {
       if (block.status === 403) {
@@ -248,6 +255,8 @@ export async function POST(request: Request) {
           bundleKey: inputs.bundleKey,
           requestedTierKey: payload.tierKey,
           tierRates: tierRatesFrom(result.tiers),
+          // Approval reasons only. A floor-only quote has none, so this stays
+          // empty and the quote is already COMPLETED.
           triggers: [],
           pricingVersionId: config.versionId,
           submittedById: user.id,

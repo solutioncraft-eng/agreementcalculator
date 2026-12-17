@@ -16,7 +16,7 @@ Whichever model you use:
 - **Offerings** can build on one another. A child offering includes everything its parent carries; the items it *adds* are priced with the add-on setting rather than the main lever.
 - A standalone offering can be marked **co-managed** — delivered alongside the client's own IT staff. Its tools, and those of every offering built on it, are priced with the version's co-managed lever instead of the main one. See [Co-managed offerings](#co-managed-offerings) below.
 - Any offering can carry an optional **flat rate**: a price per user, per device, per location and/or a flat amount per month. When set, the sum replaces the model's formula as the offering's standard rate. The cost floor, per-user floor and bundle discounts still apply underneath, and a flat rate below the cost floor is flagged for review with the floor charged.
-- The **per-user floor** is the lowest per-user rate the workspace will sell. If a calculated rate lands below it, the floor is charged and the quote is flagged. An offering can carry a **per-user floor of its own** — see [Per-offering floor](#per-offering-floor) below.
+- The **per-user floor** is the lowest per-user rate the workspace will sell. If a calculated rate lands below it, the floor is charged. That is within policy and does not require review. Asking to sell below the floor, or editing the floor, does. An offering can carry a **per-user floor of its own** — see [Per-offering floor](#per-offering-floor) below.
 - **Bundle discounts** come off the sell rate, but never below cost. A discount that would breach cost is capped and the quote is flagged.
 - The Calculator reports the **achieved gross margin** for each offering so you can see the outcome of any lever setting.
 
@@ -46,7 +46,7 @@ Tool cost $40/user, labor multiplier 1.0 → cost floor $80/user. At the default
 
 ### What triggers review
 
-SGM off default, add-on multiplier off default, per-user floor changed, an offering below the floor, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor. The per-offering flags are judged on the offering being quoted only — another offering in the version sitting under its floor, or under its user minimum, does not hold up the quote.
+SGM off default, add-on multiplier off default, per-user floor changed, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor. Applying the per-user floor does not. The per-offering flags are judged on the offering being quoted only — another offering in the version sitting under its floor, or under its user minimum, does not hold up the quote.
 :::
 
 :::model MARKUP_MULTIPLE
@@ -75,7 +75,7 @@ Tool cost $40/user, default markup 2.5× → **$100/user**, of which 40% is tool
 
 ### What triggers review
 
-Markup below default, markup below minimum, discount over maximum, per-user floor changed, an offering below the floor, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor.
+Markup below default, markup below minimum, discount over maximum, per-user floor changed, a co-managed offering quoted under its user minimum, the floor override, a bundle discount capped at cost, or a flat rate below the cost floor. Applying the per-user floor does not.
 :::
 
 ## Co-managed offerings
@@ -108,7 +108,7 @@ The version's **Minimum per-user floor** is written for a fully managed seat, so
 | a number | The offering is held to this floor instead — typically lower than the version's. The Calculator's floor field does not affect it. |
 | `0` | No per-user floor for this offering. |
 
-Whatever the per-user floor, the **COGS cost floor** still applies: a bundle discount never takes the rate below tool (+ co-managed labor) cost, and a flat rate below it is charged at cost and flagged. An offering held to its own floor is only flagged *below floor* against that floor, and only when it is the offering being quoted.
+Whatever the per-user floor, the **COGS cost floor** still applies: a bundle discount never takes the rate below tool (+ co-managed labor) cost, and a flat rate below it is charged at cost and flagged. An offering held to its own floor records *below floor* only against that floor, and only when it is the offering being quoted. Applying that floor does not require approval.
 
 Although the field is aimed at co-managed offerings, any offering can use it — for example a lightweight add-on agreement whose seats cost little to support.
 

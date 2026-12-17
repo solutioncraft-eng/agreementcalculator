@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cents } from "@/lib/pricing/engine";
 
 /** A ServiceTier.key, unique within the pricing version that defines it. */
 export const tierKeySchema = z
@@ -14,7 +15,7 @@ export const calcInputsSchema = z.object({
   devices: z.coerce.number().int().min(0).max(200_000),
   locations: z.coerce.number().int().min(0).max(5_000),
   sgmPct: z.coerce.number().min(0).max(95),
-  perUserFloor: z.coerce.number().min(0).max(10_000),
+  perUserFloor: z.coerce.number().min(0).max(10_000).transform(cents),
   /**
    * Share of the premium offering co-managed offerings are held to, percent.
    * Blank follows the share each offering carries.

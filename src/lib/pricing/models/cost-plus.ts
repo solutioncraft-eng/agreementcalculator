@@ -11,7 +11,9 @@
  * no imputed labor; they are priced with a separate, smaller add-on multiplier.
  */
 import {
+  approvalTriggers,
   belowFloorTriggers,
+  floorWasChanged,
   belowMinUsersTriggers,
   discountCappedTriggers,
   bundleFor,
@@ -63,7 +65,7 @@ function calculate(
       message: `Service gross margin set to ${inputs.sgmPct}% (default ${s.defaultSgmPct}%)`,
     });
   }
-  if (round2(inputs.perUserFloor) !== round2(s.minPerUserFloor)) {
+  if (floorWasChanged(inputs.perUserFloor, s.minPerUserFloor)) {
     triggers.push({
       code: "FLOOR_CHANGED",
       message: `Minimum per-user floor changed from ${money(s.minPerUserFloor)} to ${money(inputs.perUserFloor)}`,
@@ -96,7 +98,7 @@ function calculate(
     deltas,
     floorRate,
     triggers,
-    needsApproval: triggers.length > 0,
+    needsApproval: approvalTriggers(triggers).length > 0,
   };
 }
 

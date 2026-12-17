@@ -1,7 +1,13 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import type { CalcInputs, CalcResult, CostPlusConfig, TriggerCode } from "../src/lib/pricing/engine";
+import {
+  approvalTriggers,
+  type CalcInputs,
+  type CalcResult,
+  type CostPlusConfig,
+  type TriggerCode,
+} from "../src/lib/pricing/engine";
 import { calculate } from "../src/lib/pricing/models";
 import { seedConfig } from "../src/lib/pricing/seed-config";
 import { renderMonteCarloReport, type Simulation } from "../src/lib/pdf/monte-carlo-report";
@@ -168,7 +174,9 @@ export const INVARIANTS: InvariantSpec[] = [
       const raised = new Set(r.triggers.map((t) => t.code));
       const missing = expected.filter((code) => !raised.has(code));
       if (missing.length > 0) return `missing trigger(s) ${missing.join(", ")}`;
-      if (r.needsApproval !== r.triggers.length > 0) return "needsApproval disagrees with the trigger list";
+      if (r.needsApproval !== approvalTriggers(r.triggers).length > 0) {
+        return "needsApproval disagrees with the approval triggers";
+      }
       return null;
     },
   },
@@ -176,16 +184,15 @@ export const INVARIANTS: InvariantSpec[] = [
     id: "STANDARD_NOT_FLAGGED",
     title: "A standard quote is never flagged",
     detail:
-      "With published levers, no override and a rate above the floor, the quote stays exportable without review.",
+      "With published levers and no override, the quote stays exportable without review, including when the per-user floor is applied.",
     check: (r, config) => {
-      const onPolicy =
-        r.inputs.sgmPct === config.settings.defaultSgmPct &&
-        r.inputs.perUserFloor === config.settings.minPerUserFloor &&
-        r.inputs.addonMultiplier === config.settings.addonMultiplier &&
-        !r.inputs.floorOverride &&
-        !r.tiers.some((t) => t.belowFloor) &&
-        !r.tiers.some((t) => t.discountCappedAtCost);
-      if (!onPolicy) return null;
+      const concession =
+        r.inputs.sgmPct !== config.settings.defaultSgmPct ||
+        r.inputs.perUserFloor !== config.settings.minPerUserFloor ||
+        r.inputs.addonMultiplier !== config.settings.addonMultiplier ||
+        r.inputs.floorOverride ||
+        r.tiers.some((t) => t.discountCappedAtCost);
+      if (concession) return null;
       return r.needsApproval ? `flagged on-policy quote: ${r.triggers.map((t) => t.code).join(", ")}` : null;
     },
   },
