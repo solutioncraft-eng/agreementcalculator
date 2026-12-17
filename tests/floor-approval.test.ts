@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   NO_BUNDLE,
   approvalTriggers,
+  cents,
   forTier,
   money,
   type CalcInputs,
@@ -12,6 +13,8 @@ import {
   type ServiceTierDef,
 } from "../src/lib/pricing/engine";
 import { calculate } from "../src/lib/pricing/models";
+import { calcInputsSchema } from "../src/lib/schemas";
+import { tierRatesFrom } from "../src/lib/quotes";
 import {
   approvalReviewLines,
   documentsIntro,
@@ -290,24 +293,61 @@ test("discount, flat-rate, premium-share and minimum-user concessions still requ
   assert.equal(minimumAlone.needsApproval, true);
 });
 
-test("a sub-cent floor reduction requires approval in cost-plus and markup", () => {
-  const inputs = { ...REPRO, perUserFloor: 99.996 };
+test("a sub-cent floor is priced in cents, so the reviewed rate matches the export", () => {
+  // Decimal(10, 2) keeps round-half-away-from-zero cents, the same rule as cents().
+  const stored = (raw: number) => cents(raw);
 
   for (const config of [advantageConfig, markup([ADVANTAGE], ADVANTAGE_ITEMS)]) {
-    const result = calculate(config, inputs);
-    const tier = result.tiers[0];
-    assert.equal(tier.belowFloor, true, config.model);
-    assert.equal(tier.perUserFloor, 99.996);
-    assert.equal(tier.headlineRate, 99.996 * inputs.users);
-    assert.ok(tier.headlineRate < 100 * inputs.users);
-    assert.ok(result.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), config.model);
-    assert.equal(result.needsApproval, true, config.model);
-    assert.equal(freshExportBlock(result, tier)?.status, 403);
+    for (const raw of [99.996, 99.994, 99.991, 100]) {
+      const reviewedInputs = { ...REPRO, perUserFloor: raw };
+      const reviewed = calculate(config, reviewedInputs);
+      const savedFloor = stored(raw);
+      assert.equal(reviewed.inputs.perUserFloor, savedFloor, `${config.model} ${raw}`);
+
+      // What submitForReview persists, and what the export route reads back.
+      const parsed = calcInputsSchema.parse(reviewedInputs);
+      assert.equal(parsed.perUserFloor, savedFloor);
+      const exported = calculate(config, { ...reviewedInputs, perUserFloor: savedFloor });
+
+      assert.equal(reviewed.tiers[0].headlineRate, exported.tiers[0].headlineRate);
+      assert.deepEqual(tierRatesFrom(reviewed.tiers), tierRatesFrom(exported.tiers));
+      assert.equal(
+        reviewed.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"),
+        exported.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"),
+      );
+
+      const chargedBelowMinimum = reviewed.tiers.some(
+        (tier) => tier.belowFloor && tier.perUserFloor < config.settings.minPerUserFloor,
+      );
+      if (chargedBelowMinimum) {
+        assert.ok(
+          reviewed.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"),
+          `${config.model} charged under the floor without FLOOR_CHANGED`,
+        );
+        assert.equal(reviewed.needsApproval, true);
+      }
+    }
   }
 
-  const unchanged = calculate(advantageConfig, REPRO);
-  assert.equal(unchanged.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), false);
-  assert.equal(unchanged.needsApproval, false);
+  // 99.996 rounds to the published $100 floor: same price, no concession.
+  const nudged = calculate(advantageConfig, { ...REPRO, perUserFloor: 99.996 });
+  assert.equal(nudged.tiers[0].perUserFloor, 100);
+  assert.equal(nudged.tiers[0].headlineRate, 2200);
+  assert.equal(nudged.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), false);
+  assert.equal(nudged.needsApproval, false);
+
+  // 99.994 rounds to $99.99. That is under the workspace floor, so both models
+  // require review, and the saved cent reproduces the signed tierRates.
+  for (const config of [advantageConfig, markup([ADVANTAGE], ADVANTAGE_ITEMS)]) {
+    const cut = calculate(config, { ...REPRO, perUserFloor: 99.994 });
+    assert.equal(cut.tiers[0].perUserFloor, 99.99, config.model);
+    assert.equal(cut.tiers[0].headlineRate, 99.99 * REPRO.users, config.model);
+    assert.ok(cut.triggers.some((trigger) => trigger.code === "FLOOR_CHANGED"), config.model);
+    assert.equal(cut.needsApproval, true, config.model);
+    assert.equal(freshExportBlock(cut, cut.tiers[0])?.status, 403);
+    const reloaded = calculate(config, { ...REPRO, perUserFloor: 99.99 });
+    assert.deepEqual(tierRatesFrom(reloaded.tiers), tierRatesFrom(cut.tiers));
+  }
 });
 
 test("a floor-only quote exports as standard and cannot carry another offering", () => {

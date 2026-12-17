@@ -13,6 +13,7 @@
 import {
   approvalTriggers,
   belowFloorTriggers,
+  floorWasChanged,
   belowMinUsersTriggers,
   discountCappedTriggers,
   bundleFor,
@@ -69,7 +70,7 @@ function calculate(
       message: `${bundle.label} discounts ${bundle.discountPct}%, over the ${s.maxDiscountPct}% maximum`,
     });
   }
-  if (inputs.perUserFloor !== s.minPerUserFloor) {
+  if (floorWasChanged(inputs.perUserFloor, s.minPerUserFloor)) {
     triggers.push({
       code: "FLOOR_CHANGED",
       message: `Minimum per-user floor changed from ${money(s.minPerUserFloor)} to ${money(inputs.perUserFloor)}`,

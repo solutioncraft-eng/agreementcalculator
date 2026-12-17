@@ -4,14 +4,15 @@
  * model key, so a new model is one file plus one entry here.
  */
 import { z } from "zod";
-import type {
-  CalcInputs,
-  CalcResult,
-  CostPlusSettings,
-  MarkupSettings,
-  ModelSettings,
-  PricingConfig,
-  PricingModelKey,
+import {
+  normalizeCalcInputs,
+  type CalcInputs,
+  type CalcResult,
+  type CostPlusSettings,
+  type MarkupSettings,
+  type ModelSettings,
+  type PricingConfig,
+  type PricingModelKey,
 } from "@/lib/pricing/engine";
 import { costPlusModel } from "@/lib/pricing/models/cost-plus";
 import { markupModel } from "@/lib/pricing/models/markup";
@@ -164,11 +165,16 @@ export function startingInputs(config: PricingConfig): Omit<CalcInputs, "users" 
     : markupModel.startingInputs(config.settings);
 }
 
-/** Runs the config's model. The only dispatch point in the codebase. */
+/**
+ * Runs the config's model. The only dispatch point in the codebase.
+ * The quote's per-user floor is snapped to cents first, which is the precision
+ * the quote row stores, so a review and a later export price the same floor.
+ */
 export function calculate(config: PricingConfig, inputs: CalcInputs): CalcResult {
+  const normalized = normalizeCalcInputs(inputs);
   return config.model === "COST_PLUS"
-    ? costPlusModel.calculate(config, inputs)
-    : markupModel.calculate(config, inputs);
+    ? costPlusModel.calculate(config, normalized)
+    : markupModel.calculate(config, normalized);
 }
 
 export function isCostPlus(settings: ModelSettings): settings is CostPlusSettings {

@@ -332,6 +332,33 @@ export const NO_BUNDLE: BundleOption = {
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * A per-user floor as the quote stores it. `QuoteRequest.perUserFloor` is
+ * `Decimal(10, 2)`, which rounds half away from zero — the same rule as
+ * {@link round2} for a non-negative amount. Pricing, review and export all
+ * have to use this value, or leadership signs one monthly price and the PDF
+ * recalculates another.
+ */
+export function cents(n: number): number {
+  return round2(n);
+}
+
+/**
+ * True when the floor the quote will charge is not the workspace minimum.
+ * Compared in cents, and also when that cent is still under the raw minimum,
+ * so a sub-cent entry cannot sell below policy without review.
+ */
+export function floorWasChanged(inputFloor: number, minimumFloor: number): boolean {
+  const floor = cents(inputFloor);
+  return floor !== cents(minimumFloor) || floor < minimumFloor;
+}
+
+/** Quote inputs with the per-user floor snapped to the cents the database keeps. */
+export function normalizeCalcInputs(inputs: CalcInputs): CalcInputs {
+  const perUserFloor = cents(inputs.perUserFloor);
+  return perUserFloor === inputs.perUserFloor ? inputs : { ...inputs, perUserFloor };
+}
+
 export function money(n: number): string {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
 }
@@ -498,11 +525,9 @@ export function premiumShare(
 }
 
 /**
- * Per-user floor handling, shared by every model.
- *
- * The floor is used exactly as entered. A sub-cent difference from the
- * workspace minimum is a real change: {@link applyFloor} charges that value,
- * and the model flags it rather than rounding it back to the published floor.
+ * Per-user floor handling, shared by every model. Callers pass a floor already
+ * in cents for the quote's own floor; an offering floor keeps the precision
+ * its version stored.
  */
 export function applyFloor(rate: number, inputs: CalcInputs, perUserFloor = inputs.perUserFloor) {
   const users = Math.max(inputs.users, 1);

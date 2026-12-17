@@ -9,6 +9,7 @@ import {
   approvalTriggers,
   costFloorLift,
   includedLines,
+  floorWasChanged,
   money,
   ratesDiffer,
   standardRateLabel,
@@ -238,7 +239,7 @@ export function CalculatorClient({
                     onChange={(e) => set("perUserFloor", Number(e.target.value))}
                     className={clsx(
                       "field mt-1",
-                      inputs.perUserFloor !== config.settings.minPerUserFloor && "field-alert",
+                      floorWasChanged(inputs.perUserFloor, config.settings.minPerUserFloor) && "field-alert",
                     )}
                   />
                 </div>
