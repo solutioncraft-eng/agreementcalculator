@@ -131,13 +131,13 @@ test("sortOrder decides display order, not insertion order", () => {
 
 test("the per-user floor is enforced per offering and names the offering it lifted", () => {
   const config = configFor(ladder("Core", "Plus", "Elite"));
-  const result = calculate(config, { ...INPUTS, perUserFloor: 11 });
+  const result = calculate(config, INPUTS);
 
-  // Core prices at $8/user and is lifted; the richer offerings clear the floor.
+  // Core prices at $8/user and is lifted to the $10 floor; the richer offerings clear it.
   assert.deepEqual(
     result.tiers.map((tier) => [tier.label, tier.belowFloor, tier.headlineRate]),
     [
-      ["Core", true, 110],
+      ["Core", true, 100],
       ["Plus", false, 120],
       ["Elite", false, 160],
     ],
@@ -145,7 +145,8 @@ test("the per-user floor is enforced per offering and names the offering it lift
   const floorTriggers = result.triggers.filter((trigger) => trigger.code === "TIER_BELOW_FLOOR");
   assert.equal(floorTriggers.length, 1);
   assert.match(floorTriggers[0].message, /^Core rate/);
-  assert.equal(result.needsApproval, true);
+  // Charging the floor is within policy, so the note does not require review.
+  assert.equal(result.needsApproval, false);
 });
 
 test("the upgrade step follows the headline rate, so a shared floor shows no step", () => {

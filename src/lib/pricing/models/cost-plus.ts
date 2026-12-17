@@ -11,6 +11,7 @@
  * no imputed labor; they are priced with a separate, smaller add-on multiplier.
  */
 import {
+  approvalTriggers,
   belowFloorTriggers,
   belowMinUsersTriggers,
   discountCappedTriggers,
@@ -96,7 +97,7 @@ function calculate(
     deltas,
     floorRate,
     triggers,
-    needsApproval: triggers.length > 0,
+    needsApproval: approvalTriggers(triggers).length > 0,
   };
 }
 

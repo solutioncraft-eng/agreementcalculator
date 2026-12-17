@@ -145,8 +145,9 @@ export async function POST(request: Request) {
   // A quote already approved keeps the snapshot leadership signed: its stored
   // inputs are what get priced, so a later change of user count, offering or
   // levers is a different export and does not ride that approval. A fresh
-  // export is refused when the offering cannot be selected, or when any
-  // trigger — including a co-managed offering under its user minimum — is set.
+  // export is refused when the offering cannot be selected, or when a trigger
+  // that requires review is set. Applying the per-user floor is within policy
+  // and does not block export.
   const requested = priced.tiers.find((tier) => tier.key === payload.tierKey);
   if (!quoteId) {
     const block = freshExportBlock(result, requested);
@@ -248,6 +249,8 @@ export async function POST(request: Request) {
           bundleKey: inputs.bundleKey,
           requestedTierKey: payload.tierKey,
           tierRates: tierRatesFrom(result.tiers),
+          // Approval reasons only. A floor-only quote has none, so this stays
+          // empty and the quote is already COMPLETED.
           triggers: [],
           pricingVersionId: config.versionId,
           submittedById: user.id,

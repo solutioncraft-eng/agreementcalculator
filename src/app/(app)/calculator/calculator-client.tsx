@@ -6,6 +6,7 @@ import clsx from "clsx";
 import type { Customer } from "@/lib/mspcadence";
 import {
   achievedSgmPct,
+  approvalTriggers,
   costFloorLift,
   includedLines,
   money,
@@ -66,6 +67,7 @@ export function CalculatorClient({
   const [state, submitAction, submitting] = useActionState<SubmitState, FormData>(submitForReview, {});
 
   const result = useMemo(() => forTier(calculate(config, inputs), tierKey), [config, inputs, tierKey]);
+  const reviewTriggers = approvalTriggers(result.triggers);
   const set = <K extends keyof CalcInputs>(key: K, value: CalcInputs[K]) =>
     setInputs((prev) => ({ ...prev, [key]: value }));
 
@@ -351,7 +353,7 @@ export function CalculatorClient({
                 This configuration falls outside standard pricing
               </h2>
               <ul className="mt-3 space-y-1 text-[14px]">
-                {result.triggers.map((t, index) => (
+                {reviewTriggers.map((t, index) => (
                   <li key={`${t.code}-${index}`} className="flex gap-2">
                     <span className="text-orange">▸</span>
                     <span>{t.message}</span>
@@ -364,9 +366,11 @@ export function CalculatorClient({
             </section>
           ) : (
             <section className="rounded-brand border border-mist bg-white p-4 text-[14px]">
-              <span className="tag">Standard pricing</span>
+              <span className="tag">{selected.belowFloor ? "Floor rate applied" : "Standard pricing"}</span>
               <span className="ml-3 text-slate">
-                Within policy — no review needed, PDFs can be exported now.
+                {selected.belowFloor
+                  ? "Floor rate applied — within policy, no review needed"
+                  : "Within policy — no review needed, PDFs can be exported now."}
               </span>
             </section>
           )}

@@ -36,7 +36,7 @@ The section is titled **Markup on tool cost**. The rate is `agreementRate = tool
 
 Under **Pricing floors**:
 
-- **Per-user floor** — the lowest per-user rate the workspace will sell at. It starts at the workspace minimum. If a tier's calculated rate falls below the floor, the floor is charged instead and the quote is flagged. Changing the floor itself is also flagged. An offering with a [floor of its own](/help/guide/pricing-models#per-offering-floor) (typically a co-managed one) ignores this field and is held to its own floor, or to none.
+- **Per-user floor** — the lowest per-user rate the workspace will sell at. It starts at the workspace minimum. If a tier's calculated rate falls below the floor, the floor is charged instead. That is within policy and does not require review. Changing the floor itself is flagged, as is ticking **Show the calculated rate** to sell below the floor. An offering with a [floor of its own](/help/guide/pricing-models#per-offering-floor) (typically a co-managed one) ignores this field and is held to its own floor, or to none.
 - **Add-on multiplier** (cost-plus) or **Add-on markup** (markup) — how tools that an offering *adds* on top of its parent are priced. Only editable on cost-plus workspaces; changing it is flagged.
 - **Show the calculated rate even when it falls below the floor** — a checkbox that turns the floor off so the true below-floor rate is used. This is always flagged.
 
@@ -50,7 +50,7 @@ Under **Bundle**, pick one of the bundle discounts defined by your administrator
 
 The right-hand panel shows every offering in the published version with its per-user rate, the monthly total for this environment and the underlying cost. Use the offering tabs to compare, and note the actual gross margin each achieves.
 
-If the panel says **This configuration falls outside standard pricing**, it lists exactly which choices tripped a review. You can adjust the inputs to clear them, or submit for review.
+If the panel says **Floor rate applied — within policy, no review needed**, the floor was charged and the quote can be exported. If it says **This configuration falls outside standard pricing**, it lists exactly which choices tripped a review. You can adjust the inputs to clear them, or submit for review.
 
 A co-managed offering under its configured user minimum stays selectable. Its card reads **Needs approval**, with a note that leadership approval is required, and the rate is the normal per-user rate for the user count you entered. Selecting it is one of the reasons in that panel. At or above the minimum the card behaves as any other offering.
 

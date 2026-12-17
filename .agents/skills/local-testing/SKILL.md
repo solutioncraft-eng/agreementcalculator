@@ -275,16 +275,19 @@ Two clamps stack, in order, and both are visible as cost-build lines:
   `DISCOUNT_CAPPED_AT_COST` trigger). Force it with a low SGM (e.g. 10 %) plus the largest
   discount — at low SGM the standard multiplier approaches the floor multiplier.
 - the **per-user floor** then replaces the rate with `perUserFloor × users` unless
-  `Override the per-user floor` is ticked. Raising users while holding devices/locations
-  flat (e.g. 100 users / 30 devices / 2 locations) drops every offering below the floor at
-  once, which is the cheapest way to trip approval and to land two offerings on an
-  *equal* rate.
+  `Override the per-user floor` is ticked. Applying that floor records `TIER_BELOW_FLOOR`
+  and leaves `needsApproval` false: the panel reads that the floor was applied and both
+  PDFs stay enabled. Raising users while holding devices/locations flat (e.g. 100 users /
+  30 devices / 2 locations) drops every offering below the floor at once and lands two
+  offerings on an *equal* rate. It does not by itself require approval.
 
-Any non-default lever (SGM, floor, add-on multiplier, override) or a below-floor/capped
-result sets `needsApproval`, which swaps `Export agreement PDF` for
+Any non-default lever (SGM, the floor value, add-on multiplier, override) or a capped
+discount sets `needsApproval`, which swaps `Export agreement PDF` for
 `Submit for leadership review` and disables the COGS export. Because the buttons are
 `disabled`, the server-side 403 in `src/app/api/export/route.ts` is not reachable by
-normal clicks — assert the UI gate plus durable state instead, and say so.
+normal clicks — assert the UI gate plus durable state instead, and say so. A floor-only
+quote does not take that path: export succeeds and the quote is saved `COMPLETED` with
+no approval-blocking triggers.
 
 To get a LEADER without mail: `/admin/users` → add with role `Leader (approver)`; the
 temporary password is shown **once, in-app**. Sign the leader in from a separate incognito

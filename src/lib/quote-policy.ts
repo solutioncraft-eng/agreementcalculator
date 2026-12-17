@@ -1,4 +1,14 @@
-import type { CalcResult, TierResult, Trigger } from "@/lib/pricing/engine";
+import { approvalTriggers, type CalcResult, type TierResult, type Trigger } from "@/lib/pricing/engine";
+
+/**
+ * Lines for the "Why this needs approval" list on a quote. Applying the
+ * per-user floor is noted separately and is not one of these reasons.
+ */
+export function approvalReviewLines<T extends { code: string; message: string }>(
+  triggers: readonly T[],
+): T[] {
+  return approvalTriggers(triggers);
+}
 
 /**
  * Why a review submission is refused, or null when it can be filed.
@@ -33,7 +43,9 @@ export function reviewSubmissionError(args: {
  * Why a fresh export — one that is not an already-approved quote — must be
  * refused. Approved quotes are a stored snapshot and do not pass through here:
  * changing the user count, offering or pricing means a new calculator export,
- * which is refused until that configuration is approved.
+ * which is refused until that configuration is approved. A quote whose only
+ * departure is the per-user floor being applied has `needsApproval` false, so
+ * it exports directly and is saved as completed.
  */
 export function freshExportBlock(
   result: Pick<CalcResult, "needsApproval">,

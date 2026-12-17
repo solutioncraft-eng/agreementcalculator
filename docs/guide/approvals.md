@@ -20,10 +20,20 @@ The calculator lists every reason in the results panel. The full set:
 | Markup below minimum | Markup | The markup is under the workspace minimum before review |
 | Discount over maximum | Markup | The chosen bundle discounts more than the workspace allows |
 | Per-user floor changed | Both | The floor was edited from the workspace minimum |
-| Tier below floor | Both | An offering's calculated rate is below the floor, so the floor rate is applied |
-| Co-managed offering under its user minimum | Both | A co-managed offering is quoted for fewer users than it is configured for. The rate uses the actual user count — there is no minimum charge — and the account manager must write a justification. At or above the minimum this flag does not apply. |
 | Floor overridden | Both | The *show the calculated rate* box is ticked, so a below-floor rate is in use |
+| Co-managed offering under its user minimum | Both | A co-managed offering is quoted for fewer users than it is configured for. The rate uses the actual user count — there is no minimum charge — and the account manager must write a justification. At or above the minimum this flag does not apply. |
 | Discount capped at cost | Both | The bundle discount would have sold below cost and was capped |
+
+## When the floor rate is applied
+
+If a calculated per-user rate is under the floor, the calculator charges the floor (`floor × users`) and notes **Floor rate applied**. That is the published policy, not a concession. It does not require leadership review, and both PDFs can be exported straight away. The documents say the floor was applied; they do not carry a leadership-review warning for that reason alone.
+
+Review is still required when the account manager asks to go below the floor, or changes anything else that the table above flags:
+
+- **Floor overridden** — *Show the calculated rate* is ticked, so the below-floor rate is what the quote uses.
+- **Per-user floor changed** — the floor itself was edited away from the workspace minimum.
+
+A quote that applies the floor and also moves margin, markup, or any other flagged lever still needs review for that other reason. The floor note stays informational.
 
 Raising the price — a higher margin, a higher markup — is never flagged.
 

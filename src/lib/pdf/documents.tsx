@@ -3,6 +3,7 @@ import { Document, Image, Page, Text, View, type DocumentProps } from "@react-pd
 import type { CalcResult } from "@/lib/pricing/engine";
 import {
   achievedSgmPct,
+  approvalTriggers,
   costFloorLift,
   includedLines,
   money,
@@ -416,6 +417,7 @@ export function CogsDocument({ result, tierKey, clientName, notes, stamp, worksp
   const baseKey = tierChain(result.tiers, t.key)[0]?.key;
   const tierLabel = (key: string) => result.tiers.find((tier) => tier.key === key)?.label ?? key;
   const pending = stamp.approvalState === "PENDING_APPROVAL";
+  const reviewTriggers = approvalTriggers(result.triggers);
 
   return (
     <Document
@@ -538,7 +540,7 @@ export function CogsDocument({ result, tierKey, clientName, notes, stamp, worksp
           </View>
         </View>
 
-        {result.triggers.length ? (
+        {reviewTriggers.length ? (
           <View
             style={[
               styles.approvalBlock,
@@ -546,7 +548,7 @@ export function CogsDocument({ result, tierKey, clientName, notes, stamp, worksp
             ]}
           >
             <Text style={styles.approvalTitle}>NON-STANDARD PRICING — LEADERSHIP REVIEW</Text>
-            {result.triggers.map((tr, index) => (
+            {reviewTriggers.map((tr, index) => (
               <Text key={`${tr.code}-${index}`} style={{ marginTop: 3 }}>
                 · {tr.message}
               </Text>

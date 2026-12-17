@@ -19,8 +19,8 @@ The internal COGS PDF exposes your vendor costs and margin. It is titled *Intern
 
 ## When export is allowed
 
-- **From the Calculator** — when the results panel shows no triggers. Both export buttons are live. If anything is flagged both are disabled and the primary button becomes **Submit for leadership review**.
-- **From a quote page** — when the quote's status is **Approved**. Open it under **Quotes** and export from there. Pending, changes-requested, denied and withdrawn quotes say *Export stays locked until a leader approves this quote*.
+- **From the Calculator** — when the quote is within policy. Both export buttons are live. That includes a quote whose calculated rate was under the per-user floor and was lifted to the floor, with no other concession: the panel reads **Floor rate applied — within policy, no review needed**, and the PDF notes *Per-user floor applied* without a leadership-review warning. If a real concession is flagged, both exports are disabled and the primary button becomes **Submit for leadership review**. Overriding the floor (*Show the calculated rate*) or editing the floor away from the workspace minimum is a concession.
+- **From a quote page** — when the quote's status is **Approved**. Open it under **Quotes** and export from there. Pending, changes-requested, denied and withdrawn quotes say *Export stays locked until a leader approves this quote*. A floor-only export from the Calculator is saved as a completed quote with no approval-blocking reasons.
 
 Export also requires the workspace to be in good standing (trial, subscription or complimentary access). If the workspace has lapsed, export is refused and the attempt is logged.
 

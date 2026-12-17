@@ -120,9 +120,10 @@ is what it multiplies by. A security tool billed per seat is a `USER` item; a fi
 ## Approval loop
 
 A calculation is flagged when it departs from the published version's policy: margin or markup off default,
-per-user floor changed, either tier landing below the floor, the floor override on, the bundle discount capped
-at cost, or the add-on multiple off default. Flagged calculations **cannot be exported** — the AM submits for
-review, and a leader approves, recommends changes, or denies. Only after approval does the export unlock.
+per-user floor changed, the floor override on, the bundle discount capped at cost, or the add-on multiple off
+default. Applying the per-user floor is within policy and does not require review. Flagged calculations
+**cannot be exported** — the AM submits for review, and a leader approves, recommends changes, or denies.
+Only after approval does the export unlock.
 
 Notifications are emailed when email is configured; without it the in-app review queue and badge counts are
 the fallback (nothing is lost either way).

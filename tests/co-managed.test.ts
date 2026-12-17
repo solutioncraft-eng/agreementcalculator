@@ -235,13 +235,13 @@ test("forTier keeps only the selected offering's per-offering flags", () => {
   const config = costPlus([managed, noFloor]);
   config.settings = { ...config.settings, minPerUserFloor: 9 };
   const result = calculate(config, { ...INPUTS, perUserFloor: 9 });
-  assert.equal(result.needsApproval, true);
+  assert.equal(result.needsApproval, false);
   const co = forTier(result, "co");
   assert.equal(co.triggers.some((t) => t.code === "TIER_BELOW_FLOOR"), false);
   assert.equal(co.needsApproval, false);
   const full = forTier(result, "managed");
   assert.equal(full.triggers.filter((t) => t.code === "TIER_BELOW_FLOOR").length, 1);
-  assert.equal(full.needsApproval, true);
+  assert.equal(full.needsApproval, false);
 });
 
 test("forTier keeps quote-wide flags for every offering", () => {
