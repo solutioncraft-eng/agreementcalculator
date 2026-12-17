@@ -334,13 +334,24 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * A per-user floor as the quote stores it. `QuoteRequest.perUserFloor` is
- * `Decimal(10, 2)`, which rounds half away from zero — the same rule as
- * {@link round2} for a non-negative amount. Pricing, review and export all
- * have to use this value, or leadership signs one monthly price and the PDF
- * recalculates another.
+ * `Decimal(10, 2)`, which rounds half away from zero on the decimal digits.
+ *
+ * {@link round2} multiplies by 100 first. That misses a tie when the binary
+ * value sits just under the decimal — `128.015 * 100` is `12801.4999…`, so it
+ * becomes `$128.01` and the agreement is a cent per user short. This reads the
+ * number's own decimal digits and rounds those half away from zero.
  */
 export function cents(n: number): number {
-  return round2(n);
+  if (!Number.isFinite(n)) return n;
+  const negative = n < 0;
+  const text = Math.abs(n).toString();
+  const decimal = /e/i.test(text) ? Math.abs(n).toFixed(12).replace(/\.?0+$/, "") : text;
+  const [whole, fraction = ""] = decimal.split(".");
+  const keep = fraction.slice(0, 2).padEnd(2, "0");
+  const roundUp = (fraction[2] ?? "0") >= "5";
+  const scaled = Number(whole) * 100 + Number(keep) + (roundUp ? 1 : 0);
+  const result = scaled / 100;
+  return negative ? -result : result;
 }
 
 /**

@@ -338,6 +338,17 @@ test("a sub-cent floor is priced in cents, so the reviewed rate matches the expo
 
   // 99.994 rounds to $99.99. That is under the workspace floor, so both models
   // require review, and the saved cent reproduces the signed tierRates.
+  // 128.015 is a half-cent tie. Binary `* 100` sits just under the tie and
+  // would charge $128.01; decimal half-up, matching the quote column, is $128.02.
+  assert.equal(cents(128.015), 128.02);
+  const halfCent = calculate(advantageConfig, { ...REPRO, perUserFloor: 128.015 });
+  assert.equal(halfCent.inputs.perUserFloor, 128.02);
+  assert.equal(halfCent.tiers[0].belowFloor, true);
+  assert.equal(halfCent.tiers[0].headlineRate, 2816.44);
+  assert.equal(tierRatesFrom(halfCent.tiers)[0].rate, 2816.44);
+  const halfCentStored = calculate(advantageConfig, { ...REPRO, perUserFloor: 128.02 });
+  assert.deepEqual(tierRatesFrom(halfCentStored.tiers), tierRatesFrom(halfCent.tiers));
+
   for (const config of [advantageConfig, markup([ADVANTAGE], ADVANTAGE_ITEMS)]) {
     const cut = calculate(config, { ...REPRO, perUserFloor: 99.994 });
     assert.equal(cut.tiers[0].perUserFloor, 99.99, config.model);
