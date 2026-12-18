@@ -7,10 +7,12 @@ import type { Customer } from "@/lib/mspcadence";
 import {
   achievedSgmPct,
   approvalTriggers,
+  cents,
   costFloorLift,
   includedLines,
   floorWasChanged,
   money,
+  round2,
   ratesDiffer,
   standardRateLabel,
   tierChain,
@@ -33,7 +35,9 @@ import { downloadExport } from "@/lib/export-client";
 function clampMultiplier(raw: string): number {
   const value = Number(raw);
   if (!Number.isFinite(value)) return 1;
-  return Math.min(Math.max(value, 1), 20);
+  // The quote stores this at two decimal places. Price and display that cent,
+  // so a typed 5.125 is the 5.13× a later export reloads.
+  return cents(Math.min(Math.max(value, 1), 20));
 }
 
 const UNIT_LABEL: Record<string, string> = {
@@ -162,7 +166,9 @@ export function CalculatorClient({
                   <span
                     className={clsx(
                       "font-display text-[18px] font-bold",
-                      inputs.sgmPct === config.settings.defaultSgmPct ? "text-navy" : "text-orange",
+                      round2(inputs.sgmPct) < round2(config.settings.defaultSgmPct)
+                        ? "text-orange"
+                        : "text-navy",
                     )}
                   >
                     {inputs.sgmPct}%
@@ -191,9 +197,9 @@ export function CalculatorClient({
                   <span
                     className={clsx(
                       "font-display text-[18px] font-bold",
-                      inputs.markupMultiple === config.settings.defaultMarkup
-                        ? "text-navy"
-                        : "text-orange",
+                      round2(inputs.markupMultiple) < round2(config.settings.defaultMarkup)
+                        ? "text-orange"
+                        : "text-navy",
                     )}
                   >
                     {inputs.markupMultiple.toFixed(2)}×
@@ -259,7 +265,7 @@ export function CalculatorClient({
                     className={clsx(
                       "field mt-1",
                       config.model === "COST_PLUS" &&
-                        inputs.addonMultiplier !== config.settings.addonMultiplier &&
+                        round2(inputs.addonMultiplier) < round2(config.settings.addonMultiplier) &&
                         "field-alert",
                     )}
                   />

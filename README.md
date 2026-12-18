@@ -119,9 +119,9 @@ is what it multiplies by. A security tool billed per seat is a `USER` item; a fi
 
 ## Approval loop
 
-A calculation is flagged when it departs from the published version's policy: margin or markup off default,
-per-user floor changed, the floor override on, the bundle discount capped at cost, or the add-on multiple off
-default. Applying the per-user floor is within policy and does not require review. Flagged calculations
+A calculation is flagged when it departs from the published version's policy: margin or markup below default,
+per-user floor changed, the floor override on, the bundle discount capped at cost, or the add-on multiple below
+default. Raising margin, markup, or the add-on multiplier above the default is not flagged. Applying the per-user floor is within policy and does not require review. Flagged calculations
 **cannot be exported** — the AM submits for review, and a leader approves, recommends changes, or denies.
 Only after approval does the export unlock.
 

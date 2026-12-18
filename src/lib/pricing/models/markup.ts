@@ -58,10 +58,10 @@ function calculate(
       code: "MARKUP_BELOW_MINIMUM",
       message: `Markup ${markup}× is below the ${s.minMarkup}× minimum`,
     });
-  } else if (round2(markup) !== round2(s.defaultMarkup)) {
+  } else if (round2(markup) < round2(s.defaultMarkup)) {
     triggers.push({
       code: "MARKUP_BELOW_DEFAULT",
-      message: `Markup set to ${markup}× (default ${s.defaultMarkup}×)`,
+      message: `Markup ${markup}× is under the ${s.defaultMarkup}× default`,
     });
   }
   if (round2(bundle.discountPct) > round2(s.maxDiscountPct)) {

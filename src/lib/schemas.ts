@@ -14,7 +14,7 @@ export const calcInputsSchema = z.object({
   users: z.coerce.number().int().min(1).max(100_000),
   devices: z.coerce.number().int().min(0).max(200_000),
   locations: z.coerce.number().int().min(0).max(5_000),
-  sgmPct: z.coerce.number().min(0).max(95),
+  sgmPct: z.coerce.number().min(0).max(95).transform(cents),
   perUserFloor: z.coerce.number().min(0).max(10_000).transform(cents),
   /**
    * Share of the premium offering co-managed offerings are held to, percent.
@@ -25,8 +25,12 @@ export const calcInputsSchema = z.object({
     z.coerce.number().min(1).max(100).nullable(),
   ),
   floorOverride: z.coerce.boolean(),
-  addonMultiplier: z.coerce.number().min(1, "Add-on multiplier must be at least 1× cost.").max(20),
-  markupMultiple: z.coerce.number().min(1, "Markup must be at least 1× cost.").max(50),
+  addonMultiplier: z.coerce
+    .number()
+    .min(1, "Add-on multiplier must be at least 1× cost.")
+    .max(20)
+    .transform(cents),
+  markupMultiple: z.coerce.number().min(1, "Markup must be at least 1× cost.").max(50).transform(cents),
   bundleKey: z.string().min(1).max(64),
 });
 
