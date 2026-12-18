@@ -25,7 +25,7 @@ Each COGS item in the catalogue is priced per user, per device, per location or 
 The middle section depends on which pricing model your workspace uses. Both are described here; the one this workspace uses is highlighted.
 
 :::model COST_PLUS
-The section is titled **Service gross margin**. The rate is solved from cost: `agreementRate = (tool + labor) / (1 − SGM)`, where labor is a fixed multiple of tool cost set by your administrator. The slider starts at the workspace default. Moving it off the default — in either direction — flags the quote for review. It cannot exceed the workspace maximum.
+The section is titled **Service gross margin**. The rate is solved from cost: `agreementRate = (tool + labor) / (1 − SGM)`, where labor is a fixed multiple of tool cost set by your administrator. The slider starts at the workspace default. Setting it below that default flags the quote for review. Raising it does not. It cannot exceed the workspace maximum.
 :::
 
 :::model MARKUP_MULTIPLE
@@ -37,7 +37,7 @@ The section is titled **Markup on tool cost**. The rate is `agreementRate = tool
 Under **Pricing floors**:
 
 - **Per-user floor** — the lowest per-user rate the workspace will sell at. It starts at the workspace minimum. If a tier's calculated rate falls below the floor, the floor is charged instead. That is within policy and does not require review. Changing the floor itself is flagged, as is ticking **Show the calculated rate** to sell below the floor. An offering with a [floor of its own](/help/guide/pricing-models#per-offering-floor) (typically a co-managed one) ignores this field and is held to its own floor, or to none.
-- **Add-on multiplier** (cost-plus) or **Add-on markup** (markup) — how tools that an offering *adds* on top of its parent are priced. Only editable on cost-plus workspaces; changing it is flagged.
+- **Add-on multiplier** (cost-plus) or **Add-on markup** (markup) — how tools that an offering *adds* on top of its parent are priced. Only editable on cost-plus workspaces. Setting it below the workspace default is flagged; raising it raises the price of those tools and is not.
 - **Show the calculated rate even when it falls below the floor** — a checkbox that turns the floor off so the true below-floor rate is used. This is always flagged.
 
 Any field that differs from policy is outlined in amber so you can see at a glance why a quote will need review.

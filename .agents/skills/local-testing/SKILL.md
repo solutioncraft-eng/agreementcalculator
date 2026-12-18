@@ -281,13 +281,14 @@ Two clamps stack, in order, and both are visible as cost-build lines:
   30 devices / 2 locations) drops every offering below the floor at once and lands two
   offerings on an *equal* rate. It does not by itself require approval.
 
-Any non-default lever (SGM, the floor value, add-on multiplier, override) or a capped
-discount sets `needsApproval`, which swaps `Export agreement PDF` for
-`Submit for leadership review` and disables the COGS export. Because the buttons are
-`disabled`, the server-side 403 in `src/app/api/export/route.ts` is not reachable by
-normal clicks — assert the UI gate plus durable state instead, and say so. A floor-only
-quote does not take that path: export succeeds and the quote is saved `COMPLETED` with
-no approval-blocking triggers.
+A lever set below policy — SGM, markup, or the add-on multiplier under the workspace
+default, the floor value changed, or the floor override — or a capped discount sets
+`needsApproval`, which swaps `Export agreement PDF` for `Submit for leadership review`
+and disables the COGS export. Raising SGM, markup, or the add-on multiplier above the
+default does not. Because the buttons are `disabled`, the server-side 403 in
+`src/app/api/export/route.ts` is not reachable by normal clicks — assert the UI gate
+plus durable state instead, and say so. A floor-only quote does not take that path:
+export succeeds and the quote is saved `COMPLETED` with no approval-blocking triggers.
 
 To get a LEADER without mail: `/admin/users` → add with role `Leader (approver)`; the
 temporary password is shown **once, in-app**. Sign the leader in from a separate incognito

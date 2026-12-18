@@ -14,9 +14,9 @@ The calculator lists every reason in the results panel. The full set:
 
 | Trigger | Model | What it means |
 | --- | --- | --- |
-| Service gross margin off default | Cost-plus | The SGM slider is not at the workspace default |
-| Add-on multiplier off default | Cost-plus | The add-on multiplier was changed |
-| Markup below default | Markup | The markup is under the workspace default |
+| Service gross margin below default | Cost-plus | The SGM slider is under the workspace default. A higher margin is not flagged |
+| Add-on multiplier below default | Cost-plus | The add-on multiplier is under the workspace default. Raising it increases the price of add-on tools and is not flagged |
+| Markup below default | Markup | The markup is under the workspace default. A higher markup is not flagged |
 | Markup below minimum | Markup | The markup is under the workspace minimum before review |
 | Discount over maximum | Markup | The chosen bundle discounts more than the workspace allows |
 | Per-user floor changed | Both | The floor was edited from the workspace minimum |
@@ -33,9 +33,9 @@ Review is still required when the account manager asks to go below the floor, or
 - **Floor overridden** — *Show the calculated rate* is ticked, so the below-floor rate is what the quote uses.
 - **Per-user floor changed** — the floor itself was edited away from the workspace minimum.
 
-A quote that applies the floor and also moves margin, markup, or any other flagged lever still needs review for that other reason. The floor note stays informational.
+A quote that applies the floor and also sets margin or markup below the default, or changes any other lever the table flags, still needs review for that other reason. The floor note stays informational.
 
-Raising the price — a higher margin, a higher markup — is never flagged.
+Raising the price — a higher margin, a higher markup, a higher add-on multiplier — is never flagged.
 
 ## The lifecycle
 

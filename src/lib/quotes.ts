@@ -26,7 +26,7 @@ export const STATUS_CLASS: Record<QuoteStatus, string> = {
 };
 
 export const TRIGGER_LABEL: Record<string, string> = {
-  SGM_NON_DEFAULT: "Service gross margin off default",
+  SGM_NON_DEFAULT: "Service gross margin below default",
   FLOOR_CHANGED: "Per-user floor changed",
   TIER_BELOW_FLOOR: "Offering below floor",
   // Codes the two hardcoded tiers raised, kept so old quotes still read.
@@ -38,8 +38,8 @@ export const TRIGGER_LABEL: Record<string, string> = {
   PREMIUM_PCT_CHANGED: "Share of premium changed",
   BELOW_MIN_USERS: "Co-managed offering under its user minimum",
   DISCOUNT_CAPPED_AT_COST: "Bundle discount capped at cost",
-  ADDON_MULTIPLIER_NON_DEFAULT: "Add-on multiplier off default",
-  MARKUP_BELOW_DEFAULT: "Markup off default",
+  ADDON_MULTIPLIER_NON_DEFAULT: "Add-on multiplier below default",
+  MARKUP_BELOW_DEFAULT: "Markup below default",
   MARKUP_BELOW_MINIMUM: "Markup below minimum",
   DISCOUNT_OVER_MAX: "Discount over maximum",
 };

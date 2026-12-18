@@ -59,10 +59,12 @@ function calculate(
   const laborPct = Math.round(((s.laborMultiplier * (1 - sgm)) / costMult) * 100);
 
   const triggers: Trigger[] = [];
-  if (round2(inputs.sgmPct) !== round2(s.defaultSgmPct)) {
+  // A higher margin raises the rate. Only a margin under the published default
+  // is a concession, so raising SGM never needs leadership review.
+  if (round2(inputs.sgmPct) < round2(s.defaultSgmPct)) {
     triggers.push({
       code: "SGM_NON_DEFAULT",
-      message: `Service gross margin set to ${inputs.sgmPct}% (default ${s.defaultSgmPct}%)`,
+      message: `Service gross margin ${inputs.sgmPct}% is under the ${s.defaultSgmPct}% default`,
     });
   }
   if (floorWasChanged(inputs.perUserFloor, s.minPerUserFloor)) {
@@ -81,10 +83,12 @@ function calculate(
     triggers.push({ code: "FLOOR_OVERRIDE", message: "Floor overridden — actual below-floor rate in use" });
   }
   triggers.push(...discountCappedTriggers(tiers, "the cost floor (tool + labor)"));
-  if (round2(inputs.addonMultiplier) !== round2(s.addonMultiplier)) {
+  // Add-on tools sell at addonTool × addonMultiplier, so a higher multiplier
+  // raises that price. Only a multiplier under the published default is flagged.
+  if (round2(inputs.addonMultiplier) < round2(s.addonMultiplier)) {
     triggers.push({
       code: "ADDON_MULTIPLIER_NON_DEFAULT",
-      message: `Add-on multiplier set to ${inputs.addonMultiplier}× (default ${s.addonMultiplier}×)`,
+      message: `Add-on multiplier ${inputs.addonMultiplier}× is under the ${s.addonMultiplier}× default`,
     });
   }
 

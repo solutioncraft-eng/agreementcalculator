@@ -245,7 +245,7 @@ test("forTier keeps only the selected offering's per-offering flags", () => {
 });
 
 test("forTier keeps quote-wide flags for every offering", () => {
-  const result = calculate(costPlus([managed, coManaged]), { ...INPUTS, sgmPct: 59 });
+  const result = calculate(costPlus([managed, coManaged]), { ...INPUTS, sgmPct: 40 });
   const co = forTier(result, "co");
   assert.equal(co.triggers.some((t) => t.code === "SGM_NON_DEFAULT"), true);
   assert.equal(co.needsApproval, true);

@@ -57,7 +57,7 @@ export const PRICING_MODELS = {
         label: "Default service gross margin",
         suffix: "%",
         step: "0.5",
-        hint: "Where the SGM slider starts in the Calculator. The rate is (tool + labor) ÷ (1 − SGM), so 50% doubles the cost floor. Any quote priced at a different margin is flagged for review.",
+        hint: "Where the SGM slider starts in the Calculator. The rate is (tool + labor) ÷ (1 − SGM), so 50% doubles the cost floor. A quote priced below this margin is flagged for review; a higher margin is not.",
       },
       {
         name: "maxSgmPct",
@@ -78,7 +78,7 @@ export const PRICING_MODELS = {
         label: "Add-on multiplier",
         suffix: "×",
         step: "0.01",
-        hint: "Applied to the tool cost of the items an offering adds on top of the offering it builds on. Add-on tools carry no imputed labor, so this is usually lower than the main lever produces. 4.83 turns a $10 add-on tool into $48.30. Changing it in a quote triggers review.",
+        hint: "Applied to the tool cost of the items an offering adds on top of the offering it builds on. Add-on tools carry no imputed labor, so this is usually lower than the main lever produces. 4.83 turns a $10 add-on tool into $48.30. A quote that sets it below this value is flagged for review; raising it is not.",
       },
       {
         name: "coManagedLaborMultiplier",

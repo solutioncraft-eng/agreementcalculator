@@ -185,6 +185,81 @@ test("margin, add-on multiplier and markup changes still require approval alongs
   assert.equal(underMinimum.needsApproval, true);
 });
 
+test("raising service gross margin or markup above the default does not require approval or block export", () => {
+  const aboveFloor: ServiceTierDef = { ...ADVANTAGE, perUserFloor: 0 };
+  const clear = costPlus([aboveFloor], ADVANTAGE_ITEMS);
+  const clearMarkup = markup([aboveFloor], ADVANTAGE_ITEMS);
+
+  const raisedMargin = calculate(clear, { ...REPRO, sgmPct: 51 });
+  assert.equal(raisedMargin.triggers.some((trigger) => trigger.code === "SGM_NON_DEFAULT"), false);
+  assert.deepEqual(codes(raisedMargin), []);
+  assert.equal(raisedMargin.needsApproval, false);
+  assert.equal(freshExportBlock(raisedMargin, raisedMargin.tiers[0]), null);
+
+  // The floor can still apply. A higher margin is not a second reason to review.
+  const raisedOnFloor = calculate(advantageConfig, { ...REPRO, sgmPct: 51 });
+  assert.equal(raisedOnFloor.triggers.some((trigger) => trigger.code === "SGM_NON_DEFAULT"), false);
+  assert.equal(raisedOnFloor.needsApproval, false);
+  assert.equal(freshExportBlock(raisedOnFloor, raisedOnFloor.tiers[0]), null);
+
+  // A fraction that rounds to the default is still the default. One cent under is not.
+  const roundedUp = calculate(clear, { ...REPRO, sgmPct: 50.004 });
+  assert.equal(roundedUp.needsApproval, false);
+  assert.equal(freshExportBlock(roundedUp, roundedUp.tiers[0]), null);
+  const justUnder = calculate(clear, { ...REPRO, sgmPct: 49.994 });
+  assert.deepEqual(codes(justUnder), ["SGM_NON_DEFAULT"]);
+  assert.equal(justUnder.needsApproval, true);
+  assert.equal(freshExportBlock(justUnder, justUnder.tiers[0])?.status, 403);
+
+  const loweredMargin = calculate(clear, { ...REPRO, sgmPct: 40 });
+  assert.deepEqual(codes(loweredMargin), ["SGM_NON_DEFAULT"]);
+  assert.equal(loweredMargin.needsApproval, true);
+  assert.equal(freshExportBlock(loweredMargin, loweredMargin.tiers[0])?.status, 403);
+
+  const raisedMarkup = calculate(clearMarkup, { ...REPRO, markupMultiple: 4.5 });
+  assert.equal(raisedMarkup.triggers.some((trigger) => trigger.code === "MARKUP_BELOW_DEFAULT"), false);
+  assert.deepEqual(codes(raisedMarkup), []);
+  assert.equal(raisedMarkup.needsApproval, false);
+  assert.equal(freshExportBlock(raisedMarkup, raisedMarkup.tiers[0]), null);
+
+  const loweredMarkup = calculate(clearMarkup, { ...REPRO, markupMultiple: 3.5 });
+  assert.deepEqual(codes(loweredMarkup), ["MARKUP_BELOW_DEFAULT"]);
+  assert.equal(loweredMarkup.needsApproval, true);
+  assert.equal(freshExportBlock(loweredMarkup, loweredMarkup.tiers[0])?.status, 403);
+});
+
+test("raising the add-on multiplier above the default raises price and does not block export", () => {
+  const base: ServiceTierDef = { ...ADVANTAGE, key: "base", label: "Base", perUserFloor: 0 };
+  const child: ServiceTierDef = {
+    key: "plus",
+    label: "Plus",
+    parentKey: "base",
+    sortOrder: 1,
+    perUserFloor: 0,
+  };
+  const items: CogsLine[] = [
+    ...ADVANTAGE_ITEMS.map((item) => ({ ...item, tierKeys: ["base"] })),
+    { key: "addon-tool", label: "Add-on tool", unit: "USER", tierKeys: ["plus"], unitCost: 2, sortOrder: 3 },
+  ];
+  const config = costPlus([base, child], items);
+  const atDefault = calculate(config, REPRO);
+  const raised = calculate(config, { ...REPRO, addonMultiplier: 6 });
+  const lowered = calculate(config, { ...REPRO, addonMultiplier: 4 });
+  const rate = (result: ReturnType<typeof calculate>, key: string) =>
+    result.tiers.find((tier) => tier.key === key)!.standardRate;
+
+  assert.ok(rate(raised, "plus") > rate(atDefault, "plus"));
+  assert.equal(rate(raised, "base"), rate(atDefault, "base"));
+  assert.ok(rate(lowered, "plus") < rate(atDefault, "plus"));
+  assert.equal(raised.triggers.some((trigger) => trigger.code === "ADDON_MULTIPLIER_NON_DEFAULT"), false);
+  assert.equal(raised.needsApproval, false);
+  assert.equal(freshExportBlock(forTier(raised, "plus"), raised.tiers.find((tier) => tier.key === "plus")), null);
+
+  assert.deepEqual(codes(lowered), ["ADDON_MULTIPLIER_NON_DEFAULT"]);
+  assert.equal(lowered.needsApproval, true);
+  assert.equal(freshExportBlock(forTier(lowered, "plus"), lowered.tiers.find((tier) => tier.key === "plus"))?.status, 403);
+});
+
 test("discount, flat-rate, premium-share and minimum-user concessions still require approval", () => {
   const loyalty = { key: "loyalty", label: "Loyalty", discountPct: 60, sortOrder: 1 };
   const capped = calculate(costPlus([ADVANTAGE], ADVANTAGE_ITEMS, [NO_BUNDLE, loyalty]), {
