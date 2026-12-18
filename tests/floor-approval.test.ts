@@ -260,6 +260,57 @@ test("raising the add-on multiplier above the default raises price and does not 
   assert.equal(freshExportBlock(forTier(lowered, "plus"), lowered.tiers.find((tier) => tier.key === "plus"))?.status, 403);
 });
 
+test("a raised lever is priced at the two decimals the quote stores, before and after save", () => {
+  const base: ServiceTierDef = { ...ADVANTAGE, key: "base", label: "Base", perUserFloor: 0 };
+  const child: ServiceTierDef = {
+    key: "plus",
+    label: "Plus",
+    parentKey: "base",
+    sortOrder: 1,
+    perUserFloor: 0,
+  };
+  const items: CogsLine[] = [
+    ...ADVANTAGE_ITEMS.map((item) => ({ ...item, tierKeys: ["base"] })),
+    { key: "addon-tool", label: "Add-on tool", unit: "USER", tierKeys: ["plus"], unitCost: 2, sortOrder: 3 },
+  ];
+  const config = costPlus([base, child], items);
+  const typed = { ...REPRO, addonMultiplier: 5.125 };
+  const live = calculate(config, typed);
+  const saved = calcInputsSchema.parse(typed);
+  const reloaded = calculate(config, saved);
+  const plus = (result: ReturnType<typeof calculate>) => result.tiers.find((tier) => tier.key === "plus")!;
+
+  assert.equal(saved.addonMultiplier, 5.13);
+  assert.equal(live.inputs.addonMultiplier, 5.13);
+  assert.equal(plus(live).standardRate, plus(reloaded).standardRate);
+  assert.deepEqual(tierRatesFrom(live.tiers), tierRatesFrom(reloaded.tiers));
+  assert.equal(live.needsApproval, false);
+  assert.equal(freshExportBlock(forTier(live, "plus"), plus(live)), null);
+  assert.ok(plus(live).standardRate > plus(calculate(config, REPRO)).standardRate);
+
+  const clear: ServiceTierDef = { ...ADVANTAGE, perUserFloor: 0 };
+  const marked = { ...REPRO, markupMultiple: 4.125 };
+  const liveMarkup = calculate(markup([clear], ADVANTAGE_ITEMS), marked);
+  const savedMarkup = calcInputsSchema.parse(marked);
+  const reloadedMarkup = calculate(markup([clear], ADVANTAGE_ITEMS), savedMarkup);
+  assert.equal(savedMarkup.markupMultiple, 4.13);
+  assert.equal(liveMarkup.inputs.markupMultiple, 4.13);
+  assert.deepEqual(tierRatesFrom(liveMarkup.tiers), tierRatesFrom(reloadedMarkup.tiers));
+  assert.equal(liveMarkup.needsApproval, false);
+  assert.equal(freshExportBlock(liveMarkup, liveMarkup.tiers[0]), null);
+
+  const raisedMargin = { ...REPRO, sgmPct: 51.125 };
+  const liveMargin = calculate(costPlus([clear], ADVANTAGE_ITEMS), raisedMargin);
+  const savedMargin = calcInputsSchema.parse(raisedMargin);
+  assert.equal(savedMargin.sgmPct, 51.13);
+  assert.equal(liveMargin.inputs.sgmPct, 51.13);
+  assert.equal(liveMargin.needsApproval, false);
+  assert.deepEqual(
+    tierRatesFrom(liveMargin.tiers),
+    tierRatesFrom(calculate(costPlus([clear], ADVANTAGE_ITEMS), savedMargin).tiers),
+  );
+});
+
 test("discount, flat-rate, premium-share and minimum-user concessions still require approval", () => {
   const loyalty = { key: "loyalty", label: "Loyalty", discountPct: 60, sortOrder: 1 };
   const capped = calculate(costPlus([ADVANTAGE], ADVANTAGE_ITEMS, [NO_BUNDLE, loyalty]), {

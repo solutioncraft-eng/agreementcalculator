@@ -364,10 +364,28 @@ export function floorWasChanged(inputFloor: number, minimumFloor: number): boole
   return floor !== cents(minimumFloor) || floor < minimumFloor;
 }
 
-/** Quote inputs with the per-user floor snapped to the cents the database keeps. */
+/**
+ * Quote inputs at the precision `QuoteRequest` stores.
+ *
+ * The floor, service gross margin, add-on multiplier and markup are all
+ * `Decimal(*, 2)`. Pricing has to use that cent, or a direct export and a
+ * later export of the saved quote disagree — a raised multiplier no longer
+ * waits for review, so the first PDF is the one that has to match.
+ */
 export function normalizeCalcInputs(inputs: CalcInputs): CalcInputs {
   const perUserFloor = cents(inputs.perUserFloor);
-  return perUserFloor === inputs.perUserFloor ? inputs : { ...inputs, perUserFloor };
+  const sgmPct = cents(inputs.sgmPct);
+  const addonMultiplier = cents(inputs.addonMultiplier);
+  const markupMultiple = cents(inputs.markupMultiple);
+  if (
+    perUserFloor === inputs.perUserFloor &&
+    sgmPct === inputs.sgmPct &&
+    addonMultiplier === inputs.addonMultiplier &&
+    markupMultiple === inputs.markupMultiple
+  ) {
+    return inputs;
+  }
+  return { ...inputs, perUserFloor, sgmPct, addonMultiplier, markupMultiple };
 }
 
 export function money(n: number): string {

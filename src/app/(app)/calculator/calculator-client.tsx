@@ -7,6 +7,7 @@ import type { Customer } from "@/lib/mspcadence";
 import {
   achievedSgmPct,
   approvalTriggers,
+  cents,
   costFloorLift,
   includedLines,
   floorWasChanged,
@@ -34,7 +35,9 @@ import { downloadExport } from "@/lib/export-client";
 function clampMultiplier(raw: string): number {
   const value = Number(raw);
   if (!Number.isFinite(value)) return 1;
-  return Math.min(Math.max(value, 1), 20);
+  // The quote stores this at two decimal places. Price and display that cent,
+  // so a typed 5.125 is the 5.13× a later export reloads.
+  return cents(Math.min(Math.max(value, 1), 20));
 }
 
 const UNIT_LABEL: Record<string, string> = {
