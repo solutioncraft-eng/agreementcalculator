@@ -26,7 +26,7 @@ The calculator lists every reason in the results panel. The full set:
 
 ## When the floor rate is applied
 
-If a calculated per-user rate is under the floor, the calculator charges the floor (`floor × users`) and notes **Floor rate applied**. That is the published policy, not a concession. It does not require leadership review, and both PDFs can be exported straight away. The documents say the floor was applied; they do not carry a leadership-review warning for that reason alone.
+If a calculated per-user rate is under the floor, the calculator charges the floor (`floor × users`) and notes **Floor rate applied**. That is the published policy, not a concession. It does not require leadership review, and both PDFs can be exported straight away. The calculator and the internal COGS worksheet note that the floor was applied; the client-facing Agreement PDF intentionally does not, so the client does not see floor adjustments. Neither document carries a leadership-review warning for that reason alone.
 
 Review is still required when the account manager asks to go below the floor, or changes anything else that the table above flags:
 
