@@ -103,6 +103,13 @@ function calculate(
     floorRate,
     triggers,
     needsApproval: approvalTriggers(triggers).length > 0,
+    term: {
+      enabled: false,
+      termMonths: 36,
+      termAdjustmentPct: 0,
+      baselineMonths: 36,
+      label: "",
+    },
   };
 }
 
@@ -127,6 +134,7 @@ export const costPlusModel: PricingModelAdapter<CostPlusSettings> = {
     markupMultiple: 1,
     floorOverride: false,
     bundleKey: "none",
+    termMonths: 36,
   }),
   calculate,
 };

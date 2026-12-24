@@ -56,6 +56,7 @@ export function quoteInputs(quote: QuoteRequest): CalcInputs {
     addonMultiplier: quote.addonMultiplier.toNumber(),
     markupMultiple: quote.markupMultiple.toNumber(),
     bundleKey: quote.bundleKey,
+    termMonths: quote.termMonths ?? 36,
   };
 }
 

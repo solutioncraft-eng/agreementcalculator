@@ -15,6 +15,10 @@ import {
   round2,
   ratesDiffer,
   standardRateLabel,
+  rawTermAdjustmentAmount,
+  termAdjustmentBadge,
+  termAdjustmentsOf,
+  termLengthLabel,
   tierChain,
   moneyRounded,
   tierResultFor,
@@ -87,6 +91,8 @@ export function CalculatorClient({
   }, [selected.available, firstAvailable]);
   // The share only exists where the version measures something against premium.
   const sharesPremium = result.tiers.some((tierResult) => tierResult.premiumPct !== null);
+  const termAdjustments = termAdjustmentsOf(config);
+  const selectedTermMonths = inputs.termMonths ?? termAdjustments.baselineMonths;
   // The root of the selected offering's chain: everything above it is an add-on.
   const baseKey = tierChain(result.tiers, selected.key)[0]?.key;
 
@@ -350,6 +356,55 @@ export function CalculatorClient({
               ))}
             </div>
           </section>
+
+          {termAdjustments.enabled ? (
+            <section className="card">
+              <h2 className="text-[18px]">Contract term</h2>
+              <p className="mt-1 text-[13px] text-slate">
+                3-year is the standard agreement. A shorter term adds a premium to the monthly rate; a
+                configured 5-year term can apply an extended-term discount.
+              </p>
+              <div className="mt-3 space-y-2">
+                {[
+                  { months: 12, pct: termAdjustments.options.find((option) => option.months === 12)?.adjustmentPct ?? 0 },
+                  { months: 24, pct: termAdjustments.options.find((option) => option.months === 24)?.adjustmentPct ?? 0 },
+                  { months: 36, pct: 0 },
+                  { months: 60, pct: termAdjustments.options.find((option) => option.months === 60)?.adjustmentPct ?? 0 },
+                ].map((option) => (
+                  <label
+                    key={option.months}
+                    className={clsx(
+                      "flex cursor-pointer items-center justify-between rounded-brand border px-3 py-2 transition",
+                      selectedTermMonths === option.months
+                        ? "border-orange bg-orange/5"
+                        : "border-mist hover:border-slate",
+                    )}
+                  >
+                    <span className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        name="term"
+                        value={option.months}
+                        checked={selectedTermMonths === option.months}
+                        onChange={() => set("termMonths", option.months)}
+                        className="h-4 w-4 accent-orange"
+                      />
+                      <span>
+                        <span className="text-[14px] font-semibold text-navy">
+                          {termLengthLabel(option.months)}
+                          {option.months === 36 ? " (Standard)" : ""}
+                        </span>
+                        <span className="block text-[12px] text-slate">{option.months} months</span>
+                      </span>
+                    </span>
+                    <span className="font-display text-[15px] font-bold text-orange">
+                      {termAdjustmentBadge(option.months, option.pct)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
 
         <div className="space-y-6">
@@ -475,10 +530,28 @@ export function CalculatorClient({
                       value={money(costFloorLift(selected))}
                     />
                   ) : null}
-                  {selected.belowFloor ? (
+                  {selected.preTermBelowFloor ? (
                     <Line
                       label={`Per-user floor applied (${money(selected.perUserFloor)}/user)`}
-                      value={money(selected.headlineRate - selected.discountedRate)}
+                      value={money(selected.preTermHeadlineRate - selected.discountedRate)}
+                    />
+                  ) : null}
+                  {result.term.enabled && result.term.termAdjustmentPct !== 0 ? (
+                    <Line
+                      label={result.term.label}
+                      value={`${rawTermAdjustmentAmount(selected) >= 0 ? "+" : "-"}${money(Math.abs(rawTermAdjustmentAmount(selected)))}`}
+                    />
+                  ) : null}
+                  {selected.termCappedAtCost ? (
+                    <Line
+                      label="Term discount capped at the hard cost floor"
+                      value={money(selected.preFloorTermRate - round2(selected.preTermHeadlineRate * (1 + result.term.termAdjustmentPct / 100)))}
+                    />
+                  ) : null}
+                  {selected.belowFloor && selected.headlineRate > selected.preFloorTermRate ? (
+                    <Line
+                      label={`Per-user floor applied after the term adjustment (${money(selected.perUserFloor)}/user)`}
+                      value={money(selected.headlineRate - selected.preFloorTermRate)}
                     />
                   ) : null}
                   {selected.premiumTarget !== null && selected.overridden ? (
@@ -592,6 +665,7 @@ export function CalculatorClient({
                   <input type="hidden" name="addonMultiplier" value={inputs.addonMultiplier} />
                   <input type="hidden" name="markupMultiple" value={inputs.markupMultiple} />
                   <input type="hidden" name="bundleKey" value={inputs.bundleKey} />
+                  <input type="hidden" name="termMonths" value={selectedTermMonths} />
                   <button
                     type="submit"
                     className="btn-primary"

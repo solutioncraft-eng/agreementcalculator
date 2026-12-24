@@ -72,7 +72,18 @@ async function main() {
       createdById: admin.id,
       notes: "Seeded starting pricing content.",
       model: "COST_PLUS",
-      settings: SEED_COST_PLUS_SETTINGS,
+      settings: {
+        ...SEED_COST_PLUS_SETTINGS,
+        termAdjustments: {
+          enabled: false,
+          baselineMonths: 36,
+          options: [
+            { months: 12, adjustmentPct: 0 },
+            { months: 24, adjustmentPct: 0 },
+            { months: 60, adjustmentPct: 0 },
+          ],
+        },
+      },
       serviceTiers: {
         create: SEED_SERVICE_TIERS.map((tier, index) => ({
           tenantId: tenant.id,

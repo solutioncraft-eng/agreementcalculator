@@ -17,7 +17,10 @@ import {
   PRICING_MODELS,
   costPlusSettingsSchema,
   markupSettingsSchema,
-  parseSettings,
+  parseTermAdjustments,
+  parseVersionSettings,
+  termAdjustmentsSchema,
+  versionSettingsJson,
 } from "@/lib/pricing/models";
 import { freeLabel } from "@/lib/pricing/labels";
 import { SEED_COST_BASIS, SEED_SERVICE_TIERS } from "@/lib/pricing/defaults";
@@ -53,9 +56,12 @@ export async function createDraft(_prev: AdminState, _formData: FormData): Promi
   // older shape of the model fall back to its defaults rather than failing.
   const defaults = PRICING_MODELS[tenant.pricingModel].defaults;
   let settings: ModelSettings = defaults;
+  let termAdjustments = parseTermAdjustments(undefined);
   if (source && source.model === tenant.pricingModel) {
     try {
-      settings = parseSettings(source.model, source.settings);
+      const parsed = parseVersionSettings(source.model, source.settings);
+      settings = parsed.settings;
+      termAdjustments = parsed.termAdjustments;
     } catch (error) {
       console.error("createDraft: unreadable settings on source version", {
         tenantId: tenant.id,
@@ -70,7 +76,7 @@ export async function createDraft(_prev: AdminState, _formData: FormData): Promi
     label,
     costBasis: source?.costBasis ?? SEED_COST_BASIS,
     model: tenant.pricingModel,
-    settings: { ...settings },
+    settings: versionSettingsJson(settings, termAdjustments),
     createdById: user.id,
     // The offerings are cloned with the items, so a draft opens with the
     // ladder the published version sells and the admin edits from there.
@@ -251,6 +257,19 @@ export async function updateVersion(_prev: AdminState, formData: FormData): Prom
     return { error: "Minimum markup cannot exceed the default markup." };
   }
 
+  const termAdjustments = termAdjustmentsSchema.safeParse({
+    enabled: formData.get("termAdjustmentsEnabled") === "on" || formData.get("termAdjustmentsEnabled") === "true",
+    baselineMonths: 36,
+    options: [
+      { months: 12, adjustmentPct: formData.get("termAdjustment12") ?? 0 },
+      { months: 24, adjustmentPct: formData.get("termAdjustment24") ?? 0 },
+      { months: 60, adjustmentPct: formData.get("termAdjustment60") ?? 0 },
+    ],
+  });
+  if (!termAdjustments.success) {
+    return { error: termAdjustments.error.issues[0]?.message ?? "Check the contract term adjustments." };
+  }
+
   const duplicate = await db.pricingVersion.findFirst({
     where: { label: meta.data.label, id: { not: versionId } },
   });
@@ -262,7 +281,7 @@ export async function updateVersion(_prev: AdminState, formData: FormData): Prom
       label: meta.data.label,
       costBasis: meta.data.costBasis,
       notes: meta.data.notes || null,
-      settings: settings.data,
+      settings: versionSettingsJson(settings.data, termAdjustments.data),
     },
   });
 
@@ -272,7 +291,7 @@ export async function updateVersion(_prev: AdminState, formData: FormData): Prom
     entityId: versionId,
     summary: `Pricing settings updated on draft ${meta.data.label}`,
     before: { label: version.label, costBasis: version.costBasis, settings: version.settings ?? {} },
-    after: { ...meta.data, settings: settings.data },
+    after: { ...meta.data, settings: versionSettingsJson(settings.data, termAdjustments.data) },
     tenantId: tenant.id,
     actor: user,
   });

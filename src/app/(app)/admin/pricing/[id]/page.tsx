@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { PRICING_MODELS, settingsRecord } from "@/lib/pricing/models";
+import { PRICING_MODELS, parseTermAdjustments, settingsRecord } from "@/lib/pricing/models";
 import { VersionEditor } from "./version-editor";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +37,7 @@ export default async function PricingVersionPage({ params }: { params: Promise<{
           model: version.model,
           modelLabel: PRICING_MODELS[version.model].label,
           settings: settingsRecord(version.model, version.settings),
+          termAdjustments: parseTermAdjustments(version.settings),
           publishedAt: version.publishedAt?.toISOString() ?? null,
           publishedBy: version.publishedBy?.name ?? null,
         }}

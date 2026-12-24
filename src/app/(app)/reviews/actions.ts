@@ -184,6 +184,7 @@ export async function deleteQuote(_prev: DecisionState, formData: FormData): Pro
       addonMultiplier: quote.addonMultiplier.toNumber(),
       markupMultiple: quote.markupMultiple.toNumber(),
       bundleKey: quote.bundleKey,
+      termMonths: quote.termMonths ?? 36,
     },
     requestedTier: requested ? { ...requested } : { key: quote.requestedTierKey },
     tierRates: tiers.map((tier) => ({ ...tier })),

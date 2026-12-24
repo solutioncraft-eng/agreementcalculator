@@ -7,7 +7,7 @@ import type {
 } from "@prisma/client";
 import type { TenantDb } from "@/lib/db";
 import { NO_BUNDLE, type PricingConfig } from "@/lib/pricing/engine";
-import { costPlusSettingsSchema, markupSettingsSchema } from "@/lib/pricing/models";
+import { costPlusSettingsSchema, markupSettingsSchema, parseTermAdjustments } from "@/lib/pricing/models";
 
 export type VersionWithChildren = PricingVersion & {
   serviceTiers: ServiceTier[];
@@ -78,6 +78,7 @@ export function toConfig(version: VersionWithChildren): PricingConfig {
     items,
     bundles,
     tiers,
+    termAdjustments: parseTermAdjustments(version.settings),
   };
 
   return version.model === "COST_PLUS"

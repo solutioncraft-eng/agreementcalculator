@@ -157,6 +157,56 @@ export interface MarkupSettings {
 
 export type ModelSettings = CostPlusSettings | MarkupSettings;
 
+/** Standard contract length. Every published version prices this term at 0%. */
+export const BASELINE_TERM_MONTHS = 36;
+
+/** Shorter and longer terms an admin can price against the 3-year baseline. */
+export const ADJUSTABLE_TERM_MONTHS = [12, 24, 60] as const;
+export type AdjustableTermMonths = (typeof ADJUSTABLE_TERM_MONTHS)[number];
+
+/** Every contract length the calculator can quote. */
+export const ALLOWED_TERM_MONTHS = [12, 24, 36, 60] as const;
+export type AllowedTermMonths = (typeof ALLOWED_TERM_MONTHS)[number];
+
+export interface TermAdjustmentOption {
+  months: AdjustableTermMonths;
+  /**
+   * Percent applied to the 3-year headline rate. Positive is a shorter-term
+   * premium; negative is an extended-term discount.
+   */
+  adjustmentPct: number;
+}
+
+/**
+ * Contract-term pricing on a pricing version. Ships disabled at 0% so existing
+ * published versions keep today's rates until an admin turns it on.
+ */
+export interface TermAdjustments {
+  enabled: boolean;
+  baselineMonths: number;
+  options: TermAdjustmentOption[];
+}
+
+export const DEFAULT_TERM_ADJUSTMENTS: TermAdjustments = {
+  enabled: false,
+  baselineMonths: BASELINE_TERM_MONTHS,
+  options: [
+    { months: 12, adjustmentPct: 0 },
+    { months: 24, adjustmentPct: 0 },
+    { months: 60, adjustmentPct: 0 },
+  ],
+};
+
+/** The term the quote was priced at, and how that moved the 3-year rate. */
+export interface TermQuote {
+  enabled: boolean;
+  termMonths: number;
+  termAdjustmentPct: number;
+  baselineMonths: number;
+  /** Display copy, e.g. "2-year term (+10% shorter-term premium)". */
+  label: string;
+}
+
 interface ConfigBase {
   versionId: string;
   versionLabel: string;
@@ -165,6 +215,11 @@ interface ConfigBase {
   bundles: BundleOption[];
   /** The version's offerings, in display order. Always at least one. */
   tiers: ServiceTierDef[];
+  /**
+   * Contract-term adjustments. Omitted on configs built before the setting
+   * existed; the engine then prices the 3-year baseline.
+   */
+  termAdjustments?: TermAdjustments;
 }
 
 export type CostPlusConfig = ConfigBase & { model: "COST_PLUS"; settings: CostPlusSettings };
@@ -195,6 +250,11 @@ export interface CalcInputs {
   addonMultiplier: number;
   /** MARKUP_MULTIPLE: markup applied to tool cost. */
   markupMultiple: number;
+  /**
+   * Contract length in months. Omitted prices the 3-year baseline. Ignored
+   * when the published version has term adjustments turned off.
+   */
+  termMonths?: number;
 }
 
 export type TriggerCode =
@@ -253,6 +313,20 @@ export interface TierResult {
   perUser: number;
   headlinePerUser: number;
   belowFloor: boolean;
+  /**
+   * Headline rate after the bundle and per-user floor, before any contract-term
+   * adjustment. Equal to `headlineRate` on the 3-year baseline.
+   */
+  preTermHeadlineRate: number;
+  /** Whether the per-user floor was applied before the term adjustment. */
+  preTermBelowFloor: boolean;
+  /**
+   * Rate after the term percentage and the cost-floor cap, before the per-user
+   * floor is re-checked. Equal to `headlineRate` when no term adjustment ran.
+   */
+  preFloorTermRate: number;
+  /** A longer-term discount was lifted to the cost floor. Display only. */
+  termCappedAtCost: boolean;
   /** The per-user floor this offering was held to: the quote's, or its own. */
   perUserFloor: number;
   /**
@@ -320,6 +394,8 @@ export interface CalcResult {
   floorRate: number;
   triggers: Trigger[];
   needsApproval: boolean;
+  /** Contract term the rates were priced at. Always present. */
+  term: TermQuote;
 }
 
 export const NO_BUNDLE: BundleOption = {
@@ -684,6 +760,10 @@ export function priceTiers(
       perUser: bundle.final / users,
       headlinePerUser: floor.headlineRate / users,
       belowFloor: floor.belowFloor,
+      preTermHeadlineRate: floor.headlineRate,
+      preTermBelowFloor: floor.belowFloor,
+      preFloorTermRate: floor.headlineRate,
+      termCappedAtCost: false,
       perUserFloor,
       premiumPct: measuredOnPremium ? share : null,
       premiumTarget,
@@ -816,6 +896,213 @@ export function belowFloorTriggers(tiers: TierResult[]): Trigger[] {
       tierKey: tier.key,
       message: `${tier.label} rate ${money(tier.perUser)}/user is below the ${money(tier.perUserFloor)}/user floor — floor rate applied`,
     }));
+}
+
+export function isAllowedTermMonths(value: number): value is AllowedTermMonths {
+  return (ALLOWED_TERM_MONTHS as readonly number[]).includes(value);
+}
+
+export function isAdjustableTermMonths(value: number): value is AdjustableTermMonths {
+  return (ADJUSTABLE_TERM_MONTHS as readonly number[]).includes(value);
+}
+
+/** Fill in any missing term rows so every version prices the same four lengths. */
+export function normalizeTermAdjustments(value?: TermAdjustments | null): TermAdjustments {
+  const source = value ?? DEFAULT_TERM_ADJUSTMENTS;
+  const byMonths = new Map(source.options.map((option) => [option.months, option.adjustmentPct]));
+  return {
+    enabled: source.enabled === true,
+    baselineMonths: BASELINE_TERM_MONTHS,
+    options: ADJUSTABLE_TERM_MONTHS.map((months) => ({
+      months,
+      adjustmentPct: Number.isFinite(byMonths.get(months)) ? (byMonths.get(months) as number) : 0,
+    })),
+  };
+}
+
+export function termAdjustmentsOf(config: Pick<PricingConfig, "termAdjustments">): TermAdjustments {
+  return normalizeTermAdjustments(config.termAdjustments);
+}
+
+/**
+ * The contract length this quote is priced at. Disabled versions, omitted
+ * inputs and unknown lengths all fall back to the 3-year baseline.
+ */
+export function resolvedTermMonths(
+  config: Pick<PricingConfig, "termAdjustments">,
+  inputs: Pick<CalcInputs, "termMonths">,
+): AllowedTermMonths {
+  const adjustments = termAdjustmentsOf(config);
+  if (!adjustments.enabled) return BASELINE_TERM_MONTHS;
+  const requested = inputs.termMonths ?? adjustments.baselineMonths;
+  return isAllowedTermMonths(requested) ? requested : BASELINE_TERM_MONTHS;
+}
+
+export function termAdjustmentPctFor(
+  config: Pick<PricingConfig, "termAdjustments">,
+  termMonths: number,
+): number {
+  const adjustments = termAdjustmentsOf(config);
+  if (!adjustments.enabled || termMonths === adjustments.baselineMonths) return 0;
+  return adjustments.options.find((option) => option.months === termMonths)?.adjustmentPct ?? 0;
+}
+
+function formatPct(pct: number): string {
+  const rounded = round2(pct);
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+/** "1-year", "2-year", "3-year", "5-year". */
+export function termLengthLabel(termMonths: number): string {
+  const years = termMonths / 12;
+  return `${years}-year`;
+}
+
+/**
+ * Copy for the selected term. 3-year stays "3-year term" with no discount
+ * framing; shorter terms are premiums and a configured longer term can be a
+ * discount.
+ */
+export function termAdjustmentLabel(
+  termMonths: number,
+  adjustmentPct: number,
+  enabled: boolean,
+): string {
+  if (!enabled) return "";
+  const length = `${termLengthLabel(termMonths)} term`;
+  if (termMonths === BASELINE_TERM_MONTHS) return length;
+  if (adjustmentPct === 0) return length;
+  const signed = `${adjustmentPct > 0 ? "+" : ""}${formatPct(adjustmentPct)}%`;
+  if (adjustmentPct > 0) return `${length} (${signed} shorter-term premium)`;
+  return `${length} (${signed} extended-term discount)`;
+}
+
+/** Badge next to a term option: "+10%", "Standard", "-5%", "0%". */
+export function termAdjustmentBadge(termMonths: number, adjustmentPct: number): string {
+  if (termMonths === BASELINE_TERM_MONTHS) return "Standard";
+  if (adjustmentPct === 0) return "0%";
+  return `${adjustmentPct > 0 ? "+" : ""}${formatPct(adjustmentPct)}%`;
+}
+
+function rebuildDeltas(tiers: TierResult[], users: number): TierDelta[] {
+  return tiers.flatMap((tier) => {
+    const parent = tier.parentKey ? tiers.find((t) => t.key === tier.parentKey) : undefined;
+    if (!parent) return [];
+    return [
+      {
+        fromKey: parent.key,
+        toKey: tier.key,
+        toolCost: tier.toolCost - parent.toolCost,
+        standardRate: tier.standardRate - parent.standardRate,
+        discountedRate: tier.discountedRate - parent.discountedRate,
+        perUser: (tier.discountedRate - parent.discountedRate) / users,
+        headlineRate: tier.headlineRate - parent.headlineRate,
+        headlinePerUser: (tier.headlineRate - parent.headlineRate) / users,
+      },
+    ];
+  });
+}
+
+/**
+ * Apply the selected contract-term adjustment once, after the bundle and the
+ * per-user floor. A longer-term discount cannot sell below the cost floor or
+ * the per-user floor. Choosing a published term is policy, so this never adds
+ * an approval trigger of its own.
+ */
+export function applyTermAdjustments(config: PricingConfig, result: CalcResult): CalcResult {
+  const adjustments = termAdjustmentsOf(config);
+  const termMonths = resolvedTermMonths(config, result.inputs);
+  const termAdjustmentPct = termAdjustmentPctFor(config, termMonths);
+  const term: TermQuote = {
+    enabled: adjustments.enabled,
+    termMonths,
+    termAdjustmentPct,
+    baselineMonths: adjustments.baselineMonths,
+    label: termAdjustmentLabel(termMonths, termAdjustmentPct, adjustments.enabled),
+  };
+
+  const inputs = { ...result.inputs, termMonths };
+  if (!adjustments.enabled || termAdjustmentPct === 0) {
+    return {
+      ...result,
+      inputs,
+      term,
+      tiers: result.tiers.map((tier) => ({
+        ...tier,
+        preTermHeadlineRate: tier.preTermHeadlineRate ?? tier.headlineRate,
+        preTermBelowFloor: tier.preTermBelowFloor ?? tier.belowFloor,
+        preFloorTermRate: tier.preFloorTermRate ?? tier.headlineRate,
+        termCappedAtCost: tier.termCappedAtCost ?? false,
+      })),
+    };
+  }
+
+  const users = Math.max(inputs.users, 1);
+  const factor = 1 + termAdjustmentPct / 100;
+  const tiers = result.tiers.map((tier) => {
+    const preTermHeadlineRate = tier.headlineRate;
+    let rate = round2(preTermHeadlineRate * factor);
+    let termCappedAtCost = false;
+    // A premium only raises the rate. A published term discount is held to
+    // cost, but that cap is policy rather than a bundle concession, so it
+    // does not reuse discountCappedAtCost or send the quote for review.
+    if (termAdjustmentPct < 0 && rate < tier.costFloor) {
+      rate = round2(tier.costFloor);
+      termCappedAtCost = true;
+    }
+    const preFloorTermRate = rate;
+    const floor = applyFloor(rate, inputs, tier.perUserFloor);
+    return {
+      ...tier,
+      preTermHeadlineRate,
+      preTermBelowFloor: tier.belowFloor,
+      preFloorTermRate,
+      termCappedAtCost,
+      perUser: rate / users,
+      headlineRate: floor.headlineRate,
+      headlinePerUser: floor.headlineRate / users,
+      belowFloor: floor.belowFloor,
+    };
+  });
+
+  const kept = result.triggers.filter((trigger) => trigger.code !== "TIER_BELOW_FLOOR");
+  const triggers = [...kept, ...belowFloorTriggers(tiers)];
+
+  return {
+    ...result,
+    inputs,
+    term,
+    tiers,
+    deltas: rebuildDeltas(tiers, users),
+    triggers,
+    needsApproval: approvalTriggers(triggers).length > 0,
+  };
+}
+
+/** Dollar change the term adjustment made to an offering's headline rate. */
+export function termAdjustmentAmount(tier: TierResult): number {
+  return round2(tier.headlineRate - (tier.preTermHeadlineRate ?? tier.headlineRate));
+}
+
+/** Raw term percentage applied before any post-term floor lift. */
+export function rawTermAdjustmentAmount(tier: TierResult): number {
+  return round2((tier.preFloorTermRate ?? tier.headlineRate) - (tier.preTermHeadlineRate ?? tier.headlineRate));
+}
+
+/**
+ * Customer-facing term note for one offering. A floor that absorbs a published
+ * discount drops the percentage so the PDF does not claim a saving the rate
+ * does not show.
+ */
+export function termDocumentNote(result: CalcResult, tier: TierResult): string {
+  if (!result.term.enabled) return "";
+  const length = `${termLengthLabel(result.term.termMonths)} term`;
+  if (result.term.termAdjustmentPct === 0) return `${result.term.label || length}.`;
+  const actual = termAdjustmentAmount(tier);
+  if (actual === 0) return `${length}.`;
+  const expected = round2((tier.preTermHeadlineRate * result.term.termAdjustmentPct) / 100);
+  if (Math.abs(actual - expected) < 0.015) return `Priced as a ${result.term.label}.`;
+  return `Priced as a ${length}.`;
 }
 
 export interface PricingModelAdapter<S extends ModelSettings> {

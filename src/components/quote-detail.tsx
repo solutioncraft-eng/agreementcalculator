@@ -82,6 +82,11 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
           <Stat label="Devices" value={String(quote.devices)} />
           <Stat label="Locations" value={String(quote.locations)} />
           <Stat label="Bundle" value={result?.bundle.label ?? quote.bundleKey} />
+          {result?.term.enabled ? (
+            <Stat label="Contract term" value={result.term.label || "3-year term"} />
+          ) : quote.termMonths && quote.termMonths !== 36 ? (
+            <Stat label="Contract term" value={`${quote.termMonths / 12}-year term`} />
+          ) : null}
           {config?.model === "MARKUP_MULTIPLE" ? (
             <Stat label="Markup multiple" value={`${quote.markupMultiple.toNumber()}×`} />
           ) : (
@@ -145,10 +150,33 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
                 value={`-${money(tier.discount)}`}
               />
             ) : null}
-            {tier.belowFloor ? (
+            {tier.preTermBelowFloor ? (
               <Row
                 label={`Per-user floor applied (${money(tier.perUserFloor)}/user)`}
-                value={money(tier.headlineRate - tier.discountedRate)}
+                value={money(tier.preTermHeadlineRate - tier.discountedRate)}
+              />
+            ) : null}
+            {result.term.enabled && result.term.termAdjustmentPct !== 0 ? (
+              <Row
+                label={result.term.label}
+                value={`${(tier.preFloorTermRate ?? tier.headlineRate) - tier.preTermHeadlineRate >= 0 ? "+" : "-"}${money(
+                  Math.abs((tier.preFloorTermRate ?? tier.headlineRate) - tier.preTermHeadlineRate),
+                )}`}
+              />
+            ) : null}
+            {tier.termCappedAtCost ? (
+              <Row
+                label="Term discount capped at the hard cost floor"
+                value={money(
+                  tier.preFloorTermRate -
+                    tier.preTermHeadlineRate * (1 + result.term.termAdjustmentPct / 100),
+                )}
+              />
+            ) : null}
+            {tier.belowFloor && tier.headlineRate > (tier.preFloorTermRate ?? tier.headlineRate) ? (
+              <Row
+                label={`Per-user floor applied after the term adjustment (${money(tier.perUserFloor)}/user)`}
+                value={money(tier.headlineRate - tier.preFloorTermRate)}
               />
             ) : null}
             <Row label="Agreement rate" value={money(tier.headlineRate)} strong />
