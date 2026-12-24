@@ -20,6 +20,15 @@ export function seedConfig(): PricingConfig {
     costBasis: SEED_COST_BASIS,
     model: "COST_PLUS",
     settings: SEED_COST_PLUS_SETTINGS,
+    termAdjustments: {
+      enabled: false,
+      baselineMonths: 36,
+      options: [
+        { months: 12, adjustmentPct: 0 },
+        { months: 24, adjustmentPct: 0 },
+        { months: 60, adjustmentPct: 0 },
+      ],
+    },
     tiers: SEED_SERVICE_TIERS.map((tier, index) => ({ ...tier, sortOrder: index })),
     items: SEED_COGS_ITEMS.map((item, index) => ({
       ...item,

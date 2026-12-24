@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { LocalTime } from "@/components/local-time";
-import { money } from "@/lib/pricing/engine";
+import { money, type TermAdjustments } from "@/lib/pricing/engine";
 import { DEFAULT_INPUTS } from "@/lib/pricing/defaults";
 import {
   deleteBundle,
@@ -36,6 +36,7 @@ interface VersionView {
   model: string;
   modelLabel: string;
   settings: Record<string, number>;
+  termAdjustments: TermAdjustments;
   publishedAt: string | null;
   publishedBy: string | null;
 }
@@ -334,6 +335,76 @@ export function VersionEditor({
               disabled={!editable}
               className="field mt-1"
             />
+          </div>
+          <div className="md:col-span-3 border-t border-mist pt-4">
+            <h3 className="text-[16px]">Contract term adjustments</h3>
+            <p className="mt-1 text-[14px] text-slate">
+              3-year (36 months) is the standard baseline at 0%. Shorter terms add a premium on that
+              monthly rate; a 5-year term can carry an extended-term discount. Leave this off to keep
+              today&apos;s prices.
+            </p>
+            <label className="mt-4 flex items-start gap-3 text-[14px]">
+              <input
+                type="checkbox"
+                name="termAdjustmentsEnabled"
+                defaultChecked={version.termAdjustments.enabled}
+                disabled={!editable}
+                className="mt-1 h-4 w-4 accent-orange"
+              />
+              <span>
+                <span className="font-semibold text-navy">Enable contract term adjustments</span>
+                <span className="block text-[12px] text-slate">
+                  When this is off, the Calculator prices every quote at the 3-year rate.
+                </span>
+              </span>
+            </label>
+            <div className="mt-4 grid gap-4 md:grid-cols-4">
+              <TermAdjustmentField
+                name="termAdjustment12"
+                label="1-year (12 months) %"
+                hint="Positive values add a shorter-term premium, e.g. +10. Applied to the monthly rate after the bundle and the per-user floor."
+                defaultValue={
+                  version.termAdjustments.options.find((option) => option.months === 12)?.adjustmentPct ?? 0
+                }
+                disabled={!editable}
+              />
+              <TermAdjustmentField
+                name="termAdjustment24"
+                label="2-year (24 months) %"
+                hint="Positive values add a shorter-term premium, e.g. +10. The 3-year agreement stays the standard price."
+                defaultValue={
+                  version.termAdjustments.options.find((option) => option.months === 24)?.adjustmentPct ?? 0
+                }
+                disabled={!editable}
+              />
+              <div>
+                <label className="label" htmlFor="term-baseline">
+                  3-year (36 months)
+                  <Hint text="The standard contract length. Always 0% — shorter terms are a premium on this rate, not a discount for signing three years." />
+                </label>
+                <input
+                  id="term-baseline"
+                  type="text"
+                  value="0% · standard baseline"
+                  disabled
+                  readOnly
+                  className="field mt-1"
+                />
+              </div>
+              <TermAdjustmentField
+                name="termAdjustment60"
+                label="5-year (60 months) %"
+                hint="Use a negative value for an extended-term discount, e.g. -5. Leave at 0 if you do not offer a longer term."
+                defaultValue={
+                  version.termAdjustments.options.find((option) => option.months === 60)?.adjustmentPct ?? 0
+                }
+                disabled={!editable}
+              />
+            </div>
+            <p className="mt-3 text-[12px] text-slate">
+              Positive values add a shorter-term premium (for example +10%). Negative values apply an
+              extended-term discount (for example -5%). Adjustments stay between -50% and +100%.
+            </p>
           </div>
           {editable ? (
             <div className="md:col-span-3">
@@ -1263,6 +1334,40 @@ function Hint({ text }: { text: string }) {
         {text}
       </span>
     </span>
+  );
+}
+
+function TermAdjustmentField({
+  name,
+  label,
+  hint,
+  defaultValue,
+  disabled,
+}: {
+  name: string;
+  label: string;
+  hint: string;
+  defaultValue: number;
+  disabled?: boolean;
+}) {
+  return (
+    <div>
+      <label className="label" htmlFor={`f-${name}`}>
+        {label}
+        <Hint text={hint} />
+      </label>
+      <input
+        id={`f-${name}`}
+        name={name}
+        type="number"
+        step="0.5"
+        min={-50}
+        max={100}
+        defaultValue={defaultValue}
+        disabled={disabled}
+        className="field mt-1"
+      />
+    </div>
   );
 }
 

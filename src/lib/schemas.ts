@@ -32,6 +32,19 @@ export const calcInputsSchema = z.object({
     .transform(cents),
   markupMultiple: z.coerce.number().min(1, "Markup must be at least 1× cost.").max(50).transform(cents),
   bundleKey: z.string().min(1).max(64),
+  /**
+   * Contract length in months. Blank or omitted prices the 3-year baseline.
+   * Only 12, 24, 36 and 60 are sold.
+   */
+  termMonths: z.preprocess(
+    (value) => (value === "" || value === undefined || value === null ? 36 : value),
+    z.coerce
+      .number()
+      .int()
+      .refine((months) => months === 12 || months === 24 || months === 36 || months === 60, {
+        message: "Choose a 1-year, 2-year, 3-year or 5-year contract term.",
+      }),
+  ),
 });
 
 /** An optional, well-formed URL on one of `protocols`; blank is allowed and means "none". */

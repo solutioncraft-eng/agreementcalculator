@@ -101,6 +101,7 @@ export async function POST(request: Request) {
       addonMultiplier: quote.addonMultiplier.toNumber(),
       markupMultiple: quote.markupMultiple.toNumber(),
       bundleKey: quote.bundleKey,
+      termMonths: quote.termMonths ?? 36,
     };
     const offeringError = savedExportOfferingError(quote.requestedTierKey, payload.tierKey);
     if (offeringError) {
@@ -253,6 +254,7 @@ export async function POST(request: Request) {
           addonMultiplier: inputs.addonMultiplier,
           markupMultiple: inputs.markupMultiple,
           bundleKey: inputs.bundleKey,
+          termMonths: inputs.termMonths ?? 36,
           requestedTierKey: payload.tierKey,
           tierRates: tierRatesFrom(result.tiers),
           // Approval reasons only. A floor-only quote has none, so this stays

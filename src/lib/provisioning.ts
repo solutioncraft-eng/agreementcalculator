@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { PricingModel, Tenant, User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
-import { PRICING_MODELS, settingsRecord } from "@/lib/pricing/models";
+import { PRICING_MODELS, parseSettings, versionSettingsJson } from "@/lib/pricing/models";
 import {
   SEED_BUNDLES,
   SEED_COGS_ITEMS,
@@ -97,7 +97,7 @@ export async function provisionWorkspace(input: ProvisionInput): Promise<Provisi
         label: `${new Date().getFullYear()}.1`,
         costBasis: SEED_COST_BASIS,
         model,
-        settings: settingsRecord(model, PRICING_MODELS[model].defaults),
+        settings: versionSettingsJson(parseSettings(model, PRICING_MODELS[model].defaults)),
         notes: "Starting draft — review the costs, then publish.",
         createdById: input.draftCreatedById ?? admin.id,
         // Offerings belong to the version, so the first draft carries the

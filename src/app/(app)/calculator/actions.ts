@@ -34,6 +34,7 @@ export async function submitForReview(_prev: SubmitState, formData: FormData): P
       addonMultiplier: formData.get("addonMultiplier"),
       markupMultiple: formData.get("markupMultiple"),
       bundleKey: formData.get("bundleKey"),
+      termMonths: formData.get("termMonths") ?? 36,
     },
   });
   if (!parsed.success) {
@@ -71,6 +72,7 @@ export async function submitForReview(_prev: SubmitState, formData: FormData): P
       addonMultiplier: inputs.addonMultiplier,
       markupMultiple: inputs.markupMultiple,
       bundleKey: inputs.bundleKey,
+      termMonths: inputs.termMonths ?? 36,
       requestedTierKey,
       tierRates,
       triggers: result.triggers.map((t) => t.code),

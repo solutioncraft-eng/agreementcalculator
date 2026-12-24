@@ -432,6 +432,9 @@ model QuoteRequest {
   addonMultiplier Decimal @db.Decimal(6, 2)
   markupMultiple  Decimal @db.Decimal(6, 2)
   bundleKey        String
+  /// Contract length in months. Null is the 3-year (36-month) baseline, so
+  /// quotes saved before term adjustments existed keep reproducing as before.
+  termMonths       Int?
   /// ServiceTier.key the account manager asked leadership to approve.
   requestedTierKey String
 

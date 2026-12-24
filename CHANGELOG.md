@@ -4,6 +4,11 @@ Newest first. Rendered in-app under Help → What's new, so keep entries in
 plain language a workspace user would understand. Sections are `Added`,
 `Changed` and `Fixed`.
 
+## 2026-12-24
+
+### Added
+- Pricing versions can turn on contract term adjustments. 3-year stays the standard rate; 1-year and 2-year can carry a shorter-term premium, and 5-year can carry an optional extended-term discount. The Calculator shows the term when the published version has the feature on, and saved quotes keep the term they were priced at.
+
 ## 2026-12-14
 
 ### Changed

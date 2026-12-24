@@ -284,6 +284,7 @@ function MetaGrid({ result }: { result: CalcResult }) {
     ["DEVICES", String(result.inputs.devices)],
     ["LOCATIONS", String(result.inputs.locations)],
     ["BUNDLE", result.bundle.label],
+    ...(result.term.enabled ? ([["TERM", result.term.label || "3-year term"]] as [string, string][]) : []),
   ];
   return (
     <View style={styles.metaGrid}>
@@ -372,6 +373,14 @@ export function QuoteDocument({
         {result.bundle.discountPct > 0 ? (
           <Text style={styles.bundleNote}>
             Includes the {result.bundle.label} agreement discount of {result.bundle.discountPct}%.
+          </Text>
+        ) : null}
+
+        {result.term.enabled ? (
+          <Text style={styles.bundleNote}>
+            {result.term.termAdjustmentPct === 0
+              ? `${result.term.label || "3-year term"}.`
+              : `Priced as a ${result.term.label}.`}
           </Text>
         ) : null}
 
@@ -506,10 +515,19 @@ export function CogsDocument({ result, tierKey, clientName, notes, stamp, worksp
               <Text>{money(costFloorLift(t))}</Text>
             </View>
           ) : null}
-          {t.belowFloor ? (
+          {t.preTermBelowFloor ? (
             <View style={styles.row}>
               <Text>Per-user floor applied ({money(t.perUserFloor)}/user)</Text>
-              <Text>{money(t.headlineRate - t.discountedRate)}</Text>
+              <Text>{money(t.preTermHeadlineRate - t.discountedRate)}</Text>
+            </View>
+          ) : null}
+          {result.term.enabled && result.term.termAdjustmentPct !== 0 ? (
+            <View style={styles.row}>
+              <Text>{result.term.label}</Text>
+              <Text>
+                {t.headlineRate - t.preTermHeadlineRate >= 0 ? "+" : "-"}
+                {money(Math.abs(t.headlineRate - t.preTermHeadlineRate))}
+              </Text>
             </View>
           ) : null}
           {t.premiumTarget !== null && t.overridden ? (

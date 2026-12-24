@@ -34,7 +34,9 @@ At the top, set a **Version label** (for example `2026-Q4`) and a **Cost basis**
 
 ## Step 3 — adjust the pricing settings
 
-The same form holds the model settings — labor multiplier, default and maximum service gross margin, minimum per-user floor and add-on multiplier on a cost-plus workspace; default markup, minimum markup, minimum per-user floor, maximum discount and add-on markup on a markup workspace. See [Pricing models](/help/guide/pricing-models) for what each does. Press **Save pricing settings**.
+The same form holds the model settings — labor multiplier, default and maximum service gross margin, minimum per-user floor and add-on multiplier on a cost-plus workspace; default markup, minimum markup, minimum per-user floor, maximum discount and add-on markup on a markup workspace. See [Pricing models](/help/guide/pricing-models) for what each does.
+
+**Contract term adjustments** sit under those settings. **3-year (36 months)** is the standard baseline at 0%. Turn the feature on to price a **1-year** or **2-year** term as a shorter-term premium (for example `+10%`) and, if you offer it, a **5-year** term as an optional extended-term discount (for example `-5%`). The feature ships off at 0%, so existing published versions keep today's prices until you enable it on a draft and publish. Press **Save pricing settings**.
 
 ## Step 4 — update offerings and COGS items
 

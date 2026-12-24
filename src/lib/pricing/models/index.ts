@@ -3,9 +3,14 @@
  * {@link calculate} or reads {@link PRICING_MODELS}; nothing branches on the
  * model key, so a new model is one file plus one entry here.
  */
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
+  BASELINE_TERM_MONTHS,
+  DEFAULT_TERM_ADJUSTMENTS,
+  applyTermAdjustments,
   normalizeCalcInputs,
+  normalizeTermAdjustments,
   type CalcInputs,
   type CalcResult,
   type CostPlusSettings,
@@ -13,9 +18,32 @@ import {
   type ModelSettings,
   type PricingConfig,
   type PricingModelKey,
+  type TermAdjustments,
 } from "@/lib/pricing/engine";
 import { costPlusModel } from "@/lib/pricing/models/cost-plus";
 import { markupModel } from "@/lib/pricing/models/markup";
+
+const termAdjustmentOptionSchema = z.object({
+  months: z.union([z.literal(12), z.literal(24), z.literal(60)]),
+  adjustmentPct: z.coerce
+    .number()
+    .min(-50, "A contract-term adjustment cannot be below -50%.")
+    .max(100, "A contract-term adjustment cannot be above +100%."),
+});
+
+/**
+ * Contract-term settings stored on a pricing version. Missing or partial blobs
+ * parse as disabled at 0%, so every published version from before this setting
+ * keeps today's prices.
+ */
+export const termAdjustmentsSchema = z
+  .object({
+    enabled: z.coerce.boolean().default(false),
+    baselineMonths: z.coerce.number().int().default(BASELINE_TERM_MONTHS),
+    options: z.array(termAdjustmentOptionSchema).default(DEFAULT_TERM_ADJUSTMENTS.options),
+  })
+  .default(DEFAULT_TERM_ADJUSTMENTS)
+  .transform((value) => normalizeTermAdjustments(value));
 
 export const costPlusSettingsSchema = z.object({
   laborMultiplier: z.coerce.number().min(0).max(20),
@@ -148,6 +176,41 @@ export function parseSettings(model: PricingModelKey, value: unknown): ModelSett
     : markupSettingsSchema.parse(value);
 }
 
+/** Term adjustments stored alongside the model settings. Missing means disabled. */
+export function parseTermAdjustments(value: unknown): TermAdjustments {
+  if (value && typeof value === "object" && "termAdjustments" in value) {
+    return termAdjustmentsSchema.parse((value as { termAdjustments: unknown }).termAdjustments);
+  }
+  return termAdjustmentsSchema.parse(undefined);
+}
+
+/** Model settings plus the version-wide contract-term adjustments. */
+export function parseVersionSettings(
+  model: PricingModelKey,
+  value: unknown,
+): { settings: ModelSettings; termAdjustments: TermAdjustments } {
+  return { settings: parseSettings(model, value), termAdjustments: parseTermAdjustments(value) };
+}
+
+/** JSON written to PricingVersion.settings. */
+export function versionSettingsJson(
+  settings: ModelSettings,
+  termAdjustments: TermAdjustments = DEFAULT_TERM_ADJUSTMENTS,
+): Prisma.InputJsonValue {
+  const terms = normalizeTermAdjustments(termAdjustments);
+  return {
+    ...settings,
+    termAdjustments: {
+      enabled: terms.enabled,
+      baselineMonths: terms.baselineMonths,
+      options: terms.options.map((option) => ({
+        months: option.months,
+        adjustmentPct: option.adjustmentPct,
+      })),
+    },
+  };
+}
+
 /** Settings keyed by field name, for the model-agnostic admin form. */
 export function settingsRecord(model: PricingModelKey, value: unknown): Record<string, number> {
   const settings = parseSettings(model, value);
@@ -160,22 +223,29 @@ export function defaultSettings(model: PricingModelKey): ModelSettings {
 
 /** Inputs a fresh quote starts from under the config's model. */
 export function startingInputs(config: PricingConfig): Omit<CalcInputs, "users" | "devices" | "locations"> {
-  return config.model === "COST_PLUS"
-    ? costPlusModel.startingInputs(config.settings)
-    : markupModel.startingInputs(config.settings);
+  const started =
+    config.model === "COST_PLUS"
+      ? costPlusModel.startingInputs(config.settings)
+      : markupModel.startingInputs(config.settings);
+  return { ...started, termMonths: BASELINE_TERM_MONTHS };
 }
 
 /**
  * Runs the config's model. The only dispatch point in the codebase.
  * The quote's per-user floor is snapped to cents first, which is the precision
  * the quote row stores, so a review and a later export price the same floor.
+ * Contract-term adjustments run last, after the bundle and the per-user floor.
  */
 export function calculate(config: PricingConfig, inputs: CalcInputs): CalcResult {
   const normalized = normalizeCalcInputs(inputs);
-  return config.model === "COST_PLUS"
-    ? costPlusModel.calculate(config, normalized)
-    : markupModel.calculate(config, normalized);
+  const result =
+    config.model === "COST_PLUS"
+      ? costPlusModel.calculate(config, normalized)
+      : markupModel.calculate(config, normalized);
+  return applyTermAdjustments(config, result);
 }
+
+export { BASELINE_TERM_MONTHS, DEFAULT_TERM_ADJUSTMENTS };
 
 export function isCostPlus(settings: ModelSettings): settings is CostPlusSettings {
   return "laborMultiplier" in settings;

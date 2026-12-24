@@ -46,6 +46,10 @@ Any field that differs from policy is outlined in amber so you can see at a glan
 
 Under **Bundle**, pick one of the bundle discounts defined by your administrator — for example *None* or *VoIP + managed services −5%*. The discount is applied to the rate but never below cost; if the discount would take the rate under cost it is capped there and the quote is flagged.
 
+## Step 4a — choose a contract term
+
+When the published pricing version has **contract term adjustments** turned on, a **Contract term** list appears under the bundle. The Calculator always shows **1-year**, **2-year**, **3-year (Standard)** and **5-year**, each with its published badge (`+10%`, `Standard`, `-5%` or `0%`). The quote starts on the 3-year baseline. A shorter term adds the configured premium to the monthly rate; a 5-year discount, if configured, comes off it and still cannot sell below the cost floor or the per-user floor. Choosing a published term does not by itself send the quote for review. When the feature is off, every quote stays on the 3-year rate and the selector is hidden.
+
 ## Step 5 — read the result
 
 The right-hand panel shows every offering in the published version with its per-user rate, the monthly total for this environment and the underlying cost. Use the offering tabs to compare, and note the actual gross margin each achieves.
