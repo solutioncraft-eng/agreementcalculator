@@ -159,9 +159,24 @@ export async function QuoteDetail({ quote, db }: { quote: QuoteWithRelations; db
             {result.term.enabled && result.term.termAdjustmentPct !== 0 ? (
               <Row
                 label={result.term.label}
-                value={`${tier.headlineRate - tier.preTermHeadlineRate >= 0 ? "+" : "-"}${money(
-                  Math.abs(tier.headlineRate - tier.preTermHeadlineRate),
+                value={`${(tier.preFloorTermRate ?? tier.headlineRate) - tier.preTermHeadlineRate >= 0 ? "+" : "-"}${money(
+                  Math.abs((tier.preFloorTermRate ?? tier.headlineRate) - tier.preTermHeadlineRate),
                 )}`}
+              />
+            ) : null}
+            {tier.termCappedAtCost ? (
+              <Row
+                label="Term discount capped at the hard cost floor"
+                value={money(
+                  tier.preFloorTermRate -
+                    tier.preTermHeadlineRate * (1 + result.term.termAdjustmentPct / 100),
+                )}
+              />
+            ) : null}
+            {tier.belowFloor && tier.headlineRate > (tier.preFloorTermRate ?? tier.headlineRate) ? (
+              <Row
+                label={`Per-user floor applied after the term adjustment (${money(tier.perUserFloor)}/user)`}
+                value={money(tier.headlineRate - tier.preFloorTermRate)}
               />
             ) : null}
             <Row label="Agreement rate" value={money(tier.headlineRate)} strong />

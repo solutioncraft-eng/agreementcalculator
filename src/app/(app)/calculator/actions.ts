@@ -72,7 +72,7 @@ export async function submitForReview(_prev: SubmitState, formData: FormData): P
       addonMultiplier: inputs.addonMultiplier,
       markupMultiple: inputs.markupMultiple,
       bundleKey: inputs.bundleKey,
-      termMonths: inputs.termMonths ?? 36,
+      termMonths: result.term.termMonths,
       requestedTierKey,
       tierRates,
       triggers: result.triggers.map((t) => t.code),

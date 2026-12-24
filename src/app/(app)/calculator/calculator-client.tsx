@@ -15,7 +15,7 @@ import {
   round2,
   ratesDiffer,
   standardRateLabel,
-  termAdjustmentAmount,
+  rawTermAdjustmentAmount,
   termAdjustmentBadge,
   termAdjustmentsOf,
   termLengthLabel,
@@ -539,13 +539,19 @@ export function CalculatorClient({
                   {result.term.enabled && result.term.termAdjustmentPct !== 0 ? (
                     <Line
                       label={result.term.label}
-                      value={`${termAdjustmentAmount(selected) >= 0 ? "+" : "-"}${money(Math.abs(termAdjustmentAmount(selected)))}`}
+                      value={`${rawTermAdjustmentAmount(selected) >= 0 ? "+" : "-"}${money(Math.abs(rawTermAdjustmentAmount(selected)))}`}
                     />
                   ) : null}
-                  {selected.belowFloor && !selected.preTermBelowFloor ? (
+                  {selected.termCappedAtCost ? (
+                    <Line
+                      label="Term discount capped at the hard cost floor"
+                      value={money(selected.preFloorTermRate - round2(selected.preTermHeadlineRate * (1 + result.term.termAdjustmentPct / 100)))}
+                    />
+                  ) : null}
+                  {selected.belowFloor && selected.headlineRate > selected.preFloorTermRate ? (
                     <Line
                       label={`Per-user floor applied after the term adjustment (${money(selected.perUserFloor)}/user)`}
-                      value={money(selected.headlineRate - selected.perUser * Math.max(inputs.users, 1))}
+                      value={money(selected.headlineRate - selected.preFloorTermRate)}
                     />
                   ) : null}
                   {selected.premiumTarget !== null && selected.overridden ? (

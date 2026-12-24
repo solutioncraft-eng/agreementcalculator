@@ -9,6 +9,7 @@ import {
   money,
   moneyRounded,
   standardRateLabel,
+  termDocumentNote,
   tierChain,
   tierResultFor,
 } from "@/lib/pricing/engine";
@@ -377,11 +378,7 @@ export function QuoteDocument({
         ) : null}
 
         {result.term.enabled ? (
-          <Text style={styles.bundleNote}>
-            {result.term.termAdjustmentPct === 0
-              ? `${result.term.label || "3-year term"}.`
-              : `Priced as a ${result.term.label}.`}
-          </Text>
+          <Text style={styles.bundleNote}>{termDocumentNote(result, t)}</Text>
         ) : null}
 
         <View style={styles.section}>
@@ -525,9 +522,25 @@ export function CogsDocument({ result, tierKey, clientName, notes, stamp, worksp
             <View style={styles.row}>
               <Text>{result.term.label}</Text>
               <Text>
-                {t.headlineRate - t.preTermHeadlineRate >= 0 ? "+" : "-"}
-                {money(Math.abs(t.headlineRate - t.preTermHeadlineRate))}
+                {(t.preFloorTermRate ?? t.headlineRate) - t.preTermHeadlineRate >= 0 ? "+" : "-"}
+                {money(Math.abs((t.preFloorTermRate ?? t.headlineRate) - t.preTermHeadlineRate))}
               </Text>
+            </View>
+          ) : null}
+          {t.termCappedAtCost ? (
+            <View style={styles.row}>
+              <Text>Term discount capped at the hard cost floor</Text>
+              <Text>
+                {money(
+                  t.preFloorTermRate - t.preTermHeadlineRate * (1 + result.term.termAdjustmentPct / 100),
+                )}
+              </Text>
+            </View>
+          ) : null}
+          {t.belowFloor && t.headlineRate > (t.preFloorTermRate ?? t.headlineRate) ? (
+            <View style={styles.row}>
+              <Text>Per-user floor applied after the term adjustment ({money(t.perUserFloor)}/user)</Text>
+              <Text>{money(t.headlineRate - t.preFloorTermRate)}</Text>
             </View>
           ) : null}
           {t.premiumTarget !== null && t.overridden ? (

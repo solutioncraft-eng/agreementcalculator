@@ -320,6 +320,13 @@ export interface TierResult {
   preTermHeadlineRate: number;
   /** Whether the per-user floor was applied before the term adjustment. */
   preTermBelowFloor: boolean;
+  /**
+   * Rate after the term percentage and the cost-floor cap, before the per-user
+   * floor is re-checked. Equal to `headlineRate` when no term adjustment ran.
+   */
+  preFloorTermRate: number;
+  /** A longer-term discount was lifted to the cost floor. Display only. */
+  termCappedAtCost: boolean;
   /** The per-user floor this offering was held to: the quote's, or its own. */
   perUserFloor: number;
   /**
@@ -755,6 +762,8 @@ export function priceTiers(
       belowFloor: floor.belowFloor,
       preTermHeadlineRate: floor.headlineRate,
       preTermBelowFloor: floor.belowFloor,
+      preFloorTermRate: floor.headlineRate,
+      termCappedAtCost: false,
       perUserFloor,
       premiumPct: measuredOnPremium ? share : null,
       premiumTarget,
@@ -1022,6 +1031,8 @@ export function applyTermAdjustments(config: PricingConfig, result: CalcResult):
         ...tier,
         preTermHeadlineRate: tier.preTermHeadlineRate ?? tier.headlineRate,
         preTermBelowFloor: tier.preTermBelowFloor ?? tier.belowFloor,
+        preFloorTermRate: tier.preFloorTermRate ?? tier.headlineRate,
+        termCappedAtCost: tier.termCappedAtCost ?? false,
       })),
     };
   }
@@ -1031,31 +1042,31 @@ export function applyTermAdjustments(config: PricingConfig, result: CalcResult):
   const tiers = result.tiers.map((tier) => {
     const preTermHeadlineRate = tier.headlineRate;
     let rate = round2(preTermHeadlineRate * factor);
-    let discountCappedAtCost = tier.discountCappedAtCost;
-    // A premium only raises the rate. A discount is held to the same floors
-    // the bundle discount already respects.
+    let termCappedAtCost = false;
+    // A premium only raises the rate. A published term discount is held to
+    // cost, but that cap is policy rather than a bundle concession, so it
+    // does not reuse discountCappedAtCost or send the quote for review.
     if (termAdjustmentPct < 0 && rate < tier.costFloor) {
       rate = round2(tier.costFloor);
-      discountCappedAtCost = true;
+      termCappedAtCost = true;
     }
+    const preFloorTermRate = rate;
     const floor = applyFloor(rate, inputs, tier.perUserFloor);
     return {
       ...tier,
       preTermHeadlineRate,
       preTermBelowFloor: tier.belowFloor,
+      preFloorTermRate,
+      termCappedAtCost,
       perUser: rate / users,
       headlineRate: floor.headlineRate,
       headlinePerUser: floor.headlineRate / users,
       belowFloor: floor.belowFloor,
-      discountCappedAtCost,
     };
   });
 
-  const floorName = config.model === "COST_PLUS" ? "the cost floor (tool + labor)" : "tool cost";
-  const kept = result.triggers.filter(
-    (trigger) => trigger.code !== "TIER_BELOW_FLOOR" && trigger.code !== "DISCOUNT_CAPPED_AT_COST",
-  );
-  const triggers = [...kept, ...belowFloorTriggers(tiers), ...discountCappedTriggers(tiers, floorName)];
+  const kept = result.triggers.filter((trigger) => trigger.code !== "TIER_BELOW_FLOOR");
+  const triggers = [...kept, ...belowFloorTriggers(tiers)];
 
   return {
     ...result,
@@ -1071,6 +1082,27 @@ export function applyTermAdjustments(config: PricingConfig, result: CalcResult):
 /** Dollar change the term adjustment made to an offering's headline rate. */
 export function termAdjustmentAmount(tier: TierResult): number {
   return round2(tier.headlineRate - (tier.preTermHeadlineRate ?? tier.headlineRate));
+}
+
+/** Raw term percentage applied before any post-term floor lift. */
+export function rawTermAdjustmentAmount(tier: TierResult): number {
+  return round2((tier.preFloorTermRate ?? tier.headlineRate) - (tier.preTermHeadlineRate ?? tier.headlineRate));
+}
+
+/**
+ * Customer-facing term note for one offering. A floor that absorbs a published
+ * discount drops the percentage so the PDF does not claim a saving the rate
+ * does not show.
+ */
+export function termDocumentNote(result: CalcResult, tier: TierResult): string {
+  if (!result.term.enabled) return "";
+  const length = `${termLengthLabel(result.term.termMonths)} term`;
+  if (result.term.termAdjustmentPct === 0) return `${result.term.label || length}.`;
+  const actual = termAdjustmentAmount(tier);
+  if (actual === 0) return `${length}.`;
+  const expected = round2((tier.preTermHeadlineRate * result.term.termAdjustmentPct) / 100);
+  if (Math.abs(actual - expected) < 0.015) return `Priced as a ${result.term.label}.`;
+  return `Priced as a ${length}.`;
 }
 
 export interface PricingModelAdapter<S extends ModelSettings> {

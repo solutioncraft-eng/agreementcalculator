@@ -9,10 +9,12 @@ import {
   type PricingConfig,
   type ServiceTierDef,
   type TermAdjustments,
+  termDocumentNote,
 } from "../src/lib/pricing/engine";
 import { calculate, parseTermAdjustments, parseVersionSettings } from "../src/lib/pricing/models";
 import { calcInputsSchema } from "../src/lib/schemas";
 import { quoteInputs } from "../src/lib/quotes";
+import { freshExportBlock } from "../src/lib/quote-policy";
 import type { QuoteRequest } from "@prisma/client";
 
 const INPUTS: CalcInputs = {
@@ -206,8 +208,11 @@ test("a 5-year discount cannot sell below the cost floor or the per-user floor",
   });
   for (const tier of discounted.tiers) {
     assert.ok(tier.headlineRate + 1e-9 >= tier.costFloor);
-    assert.equal(tier.discountCappedAtCost, true);
+    assert.equal(tier.termCappedAtCost, true);
+    assert.equal(tier.discountCappedAtCost, false);
   }
+  assert.equal(discounted.needsApproval, false);
+  assert.equal(freshExportBlock(forTier(discounted, "parent"), discounted.tiers[0]), null);
 
   const floorHeld = calculate(costPlus(ENABLED, 100), {
     ...INPUTS,
@@ -224,6 +229,25 @@ test("a 5-year discount cannot sell below the cost floor or the per-user floor",
   assert.equal(floorHeld.tiers[0].belowFloor, true);
   assert.ok(floorHeld.triggers.some((trigger) => trigger.code === "TIER_BELOW_FLOOR"));
   assert.equal(floorHeld.needsApproval, false);
+  assert.equal(termDocumentNote(floorHeld, floorHeld.tiers[0]), "5-year term.");
+});
+
+test("a bundle discount capped at cost still requires review after a term adjustment", () => {
+  const thin = costPlus(ENABLED);
+  thin.settings = { ...thin.settings, defaultSgmPct: 10, maxSgmPct: 10 };
+  thin.bundles = [
+    NO_BUNDLE,
+    { key: "loyalty", label: "Loyalty", discountPct: 40, sortOrder: 1 },
+  ];
+  const result = calculate(thin, { ...INPUTS, sgmPct: 10, bundleKey: "loyalty", termMonths: 24 });
+  assert.ok(result.tiers.some((tier) => tier.discountCappedAtCost));
+  assert.equal(result.needsApproval, true);
+});
+
+test("disabled terms persist the resolved 3-year baseline rather than a stale request", () => {
+  const result = calculate(costPlus({ ...ENABLED, enabled: false }), { ...INPUTS, termMonths: 12 });
+  assert.equal(result.term.termMonths, 36);
+  assert.equal(result.inputs.termMonths, 36);
 });
 
 test("picking any configured term does not require approval on its own", () => {
